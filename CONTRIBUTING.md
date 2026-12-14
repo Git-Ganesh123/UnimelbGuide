@@ -41,10 +41,39 @@ New here? Pick an issue labelled [**good first issue**](https://github.com/Git-G
    ```bash
    node tools/validate.mjs
    ```
-   This checks the JavaScript parses and that `community.json` entries have valid categories and sit inside the campus map. The same check runs automatically on every pull request.
+   This checks the JavaScript parses, that `community.json` entries have valid categories and sit inside the campus map, and that no code loads anything from other websites. Then run the language check:
+   ```bash
+   node tools/content_check.mjs
+   ```
+   Both run automatically on every pull request.
 2. Open the sim locally and try your change, on both campuses if it affects both.
 3. Keep pull requests small and focused, so one PR does one thing.
 4. Fill in the pull request template, and add a screenshot if it changes what you see.
+
+## What happens after you open a pull request
+
+1. **First time here?** GitHub waits for the maintainer to press "Approve and run" before the checks start. That's a normal safety step, not a problem with your PR.
+2. **Two checks run:** *Code and data* and *Friendly language*. A green tick means they passed.
+3. **A red cross?** Click **Details** next to it. The summary at the top says exactly which line to change. Fix it on the same branch and push again: the checks rerun by themselves, and you don't need a new pull request.
+4. **Review:** the maintainer reviews every pull request and may ask for small changes.
+5. **Merge:** once it's merged, the live site updates by itself within a couple of minutes. Hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) to see it.
+
+## Troubleshooting
+
+| You see | What it means | What to do |
+|---|---|---|
+| `is not valid JSON` | A missing or extra comma, bracket or quote | Paste the file into [jsonlint.com](https://jsonlint.com). The most common cause is a comma after the last item in a list. |
+| `is outside the parkville map area (did you swap lat and lon?)` | The point isn't on campus | In Melbourne `lat` is about **-37.8** and `lon` about **144.96**. Right-click the spot on [openstreetmap.org](https://www.openstreetmap.org) and choose "Show address" to copy the numbers. |
+| `category must be one of …` | The category name is misspelt | Copy one of the listed words exactly, in lower case. |
+| `no building name starts with …` | A `buildingNotes` match doesn't fit any building | Search `data/parkville.json` for the building's name and copy its start exactly. |
+| `has a syntax error` | The JavaScript doesn't parse | The message gives the line. Check for a missing bracket or quote. |
+| `loads or sends data to another website`, `uses eval()` | Safety check | The sim only runs its own code. Copy a library into `vendor/` instead, and explain why in your PR. |
+| `isn't allowed here` (Friendly language) | A blocked word was found | Reword it. If it's a false alarm, like a real place name, add it to `ALLOW` in `tools/content_check.mjs` and say why. |
+| Checks show "Waiting for approval" | First-time contributor safety step | Nothing to do; the maintainer will start them. |
+| Your change doesn't show locally | The browser cached the old file | Hard refresh (Ctrl+Shift+R or Cmd+Shift+R). |
+| Merge conflict | Someone else changed the same lines | On GitHub press **Resolve conflicts**, keep both entries, and make sure commas sit between items. |
+
+Still stuck? Comment on your pull request and describe what you tried. No question is too basic.
 
 ## Code style
 
@@ -59,6 +88,9 @@ New here? Pick an issue labelled [**good first issue**](https://github.com/Git-G
 - Don't copy data from Google Maps or other sources whose terms forbid it. OpenStreetMap, your own observation, and official public pages are fine.
 - Don't add University logos, crests or copyrighted maps to the repo.
 - Don't add personal information about anyone.
+- Keep it clean: no swearing, slurs, or sexual or suggestive content, in code, data, commit messages or PR text. An automatic check enforces this.
+- No code from other websites, trackers or analytics. Everything the sim runs lives in this repo.
+- Never commit passwords, API keys or tokens. The project doesn't need any.
 
 ## Getting help
 

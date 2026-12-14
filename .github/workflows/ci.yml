@@ -1,17 +1,77 @@
 name: Checks
 
+# Runs on every pull request, including ones from forks. Uses `pull_request`
+# (never `pull_request_target`), so a fork's code only ever gets a read-only token
+# and no secrets.
 on:
   pull_request:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate:
+    name: Code and data
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate code and data
-        run: node tools/validate.mjs
+      - name: Check code, data and safety
+        run: |
+          set -o pipefail
+          node tools/validate.mjs 2>&1 | tee /tmp/validate.txt
+      - name: Explain what to fix
+        if: failure()
+        run: |
+          {
+            echo "## Something needs fixing before this can be merged"
+            echo
+            echo "Each ✗ line says what to change. Fix it on your branch and push again; this check reruns by itself."
+            echo
+            echo '```'
+            grep '✗' /tmp/validate.txt || cat /tmp/validate.txt
+            echo '```'
+            echo
+            echo "Stuck? See **Troubleshooting** in CONTRIBUTING.md, or ask on your pull request."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  language:
+    name: Friendly language
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: No swearing, slurs or sexual content
+        # The PR text is passed as an environment variable, never pasted into the script,
+        # so a crafted title can't run commands.
+        env:
+          PR_TEXT: ${{ github.event.pull_request.title }} ${{ github.event.pull_request.body }}
+        run: |
+          set -o pipefail
+          node tools/content_check.mjs 2>&1 | tee /tmp/lang.txt
+      - name: Explain what to fix
+        if: failure()
+        run: |
+          {
+            echo "## Please change some wording"
+            echo
+            echo "This project is for every student, so text must be free of swearing, slurs and sexual content."
+            echo
+            echo '```'
+            grep '✗' /tmp/lang.txt || true
+            echo '```'
+            echo
+            echo "False alarm, like a real place name? Add the word to ALLOW in tools/content_check.mjs and say why."
+          } >> "$GITHUB_STEP_SUMMARY"

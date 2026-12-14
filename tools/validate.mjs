@@ -1,4 +1,5 @@
-// Checks the repo before a pull request: JS syntax, data JSON shape and community.json entries.
+// Checks the repo before a pull request: JS syntax, data JSON shape, community.json entries,
+// and that no code loads scripts from other websites.
 // Usage: node tools/validate.mjs        (Node 18+, no dependencies)
 import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -63,5 +64,29 @@ for (const [id, block] of Object.entries(c)) {
 }
 ok('data/community.json checked');
 
-if (errors) { console.error(`\n${errors} problem(s) found.`); process.exit(1); }
+// 4. Safety: the sim runs entirely from this repo. No code from other websites, no eval.
+const RISKY = [
+  [/\beval\s*\(/, 'uses eval()'],
+  [/\bnew\s+Function\s*\(/, 'uses new Function()'],
+  [/document\.write\s*\(/, 'uses document.write()'],
+  [/(?:import|fetch|importScripts|WebSocket|sendBeacon)\s*\(?\s*['"`](?:https?:|wss?:)?\/\//, 'loads or sends data to another website'],
+  [/\bfrom\s+['"`](?:https?:)?\/\//, 'imports code from another website'],
+  [/localStorage\.(?:clear)\b|document\.cookie/, 'touches cookies or clears saved settings'],
+];
+for (const f of readdirSync('js').filter((f) => f.endsWith('.js'))) {
+  const src = readFileSync('js/' + f, 'utf8');
+  for (const [re, why] of RISKY) if (re.test(src)) fail(`js/${f} ${why}. For safety the sim only runs its own code; ask in your pull request if you really need this.`);
+}
+const html = readFileSync('index.html', 'utf8');
+for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi))
+  if (/^(?:https?:)?\/\//i.test(m[1])) fail(`index.html loads a script from another website (${m[1]}). Copy it into vendor/ instead.`);
+for (const m of html.matchAll(/<(?:iframe|object|embed)\b/gi)) fail('index.html embeds another page (iframe/object/embed), which is not allowed.');
+for (const m of html.matchAll(/\son[a-z]+\s*=\s*["']/gi)) fail(`index.html has an inline event handler (${m[0].trim()}…). Add listeners in js/ instead.`);
+ok('No outside code or risky calls');
+
+if (errors) {
+  console.error(`\n${errors} problem(s) found. Each line above says what to change.`);
+  console.error('Stuck? See "Troubleshooting" in CONTRIBUTING.md, or ask on your pull request.');
+  process.exit(1);
+}
 console.log('\nAll good.');
