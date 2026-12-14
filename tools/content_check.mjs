@@ -21,8 +21,15 @@ const ALLOW = new Set(['dickens', 'cockatoo', 'cockatoos', 'cocktail', 'cocktail
 
 // Undo common tricks: numbers and symbols for letters (5h1t), and stretched letters
 const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' };
+// Undo look-alike letters: accents (fùck), full-width letters, Cyrillic and Greek letters
+// that look Latin, and invisible characters slipped between letters
+const LOOKALIKE = { 'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'к': 'k', 'м': 'm', 'н': 'h', 'т': 't', 'в': 'b', 'ԁ': 'd', 'ɡ': 'g', 'ο': 'o', 'α': 'a', 'ε': 'e', 'ι': 'i', 'κ': 'k', 'ν': 'v', 'ρ': 'p', 'τ': 't', 'υ': 'u', 'χ': 'x', 'ѵ': 'v', 'ⅰ': 'i', 'ı': 'i' };
+export const normalise = (text) => text.normalize('NFKD')
+  .replace(/\p{M}+/gu, '')                                        // accents
+  .replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '') // invisible
+  .replace(/[^\x00-\x7F]/g, (ch) => LOOKALIKE[ch.toLowerCase()] ?? ch);
 // Pure numbers (coordinates, sizes) are left alone; only mixed tokens like 5h1t are decoded.
-const words = (text) => text.toLowerCase().split(/[^a-z0-9@$!]+/)
+const words = (text) => normalise(text).toLowerCase().split(/[^a-z0-9@$!]+/)
   .filter((t) => /[a-z]/.test(t))
   .filter((t) => !(/\d/.test(t) && /^[0-9a-f]{6,}$/.test(t))) // commit hashes, colours
   .flatMap((t) => t.replace(/[013457@$!]/g, (c) => LEET[c]).split(/[^a-z]+/))
@@ -41,7 +48,8 @@ function blocked(w) {
 // Returns a list of { where, word } problems found in a piece of text
 export function scan(text, where) {
   const out = [];
-  text.split('\n').forEach((line, i) => {
+  text.split('\n').forEach((raw, i) => {
+    const line = normalise(raw);
     for (const w of words(line)) if (blocked(w)) out.push({ where: `${where}:${i + 1}`, word: w });
     // also catch s.p.a.c.e.d or s p a c e d out words (single letters in a row)
     const joined = line.toLowerCase().match(/\b(?:[a-z][ ._*-]){2,}[a-z]\b/g) || [];
