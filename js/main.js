@@ -13,6 +13,14 @@ if (touch) document.body.classList.add('touch');
 const lowPower = touch || (navigator.hardwareConcurrency || 8) <= 4;
 
 // ---------------------------------------------------------------- renderer
+{
+  const t = document.createElement('canvas');
+  if (!(t.getContext('webgl2') || t.getContext('webgl'))) {
+    $('#startBtn').querySelector('.lbl').textContent = 'This browser has 3D graphics (WebGL) turned off';
+    $('#startInfo').textContent = 'Try a recent Chrome, Edge, Firefox or Safari with hardware acceleration on.';
+    throw new Error('WebGL unavailable');
+  }
+}
 const renderer = new THREE.WebGLRenderer({ antialias: !lowPower, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower ? 1.3 : 1.75));
 renderer.setSize(innerWidth, innerHeight);
