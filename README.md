@@ -130,6 +130,7 @@ python tools/add_parks.py raw/land_use.parquet raw/places.parquet data   # parks
 python tools/add_traffic.py raw/infrastructure.parquet data   # traffic lights, stop / give-way signs, junction crossings (after add_furniture)
 python tools/add_gates.py raw/infrastructure.parquet data   # the university's numbered gates
 python tools/drop_tunnels.py raw/segment.parquet data   # keep underground rail (Metro Tunnel, City Loop) off the surface
+python tools/fix_metro.py raw/building.parquet data   # station entrances as canopies, tunnel vent kiosks at real height
 python tools/extract_directory.py "GENERAL_PARKVILLE_LANDSCAPE.pdf" data/directory.json   # needs poppler-utils
 ```
 
