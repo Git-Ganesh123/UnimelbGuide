@@ -92,6 +92,10 @@ Still stuck? Comment on your pull request and describe what you tried. No questi
 - No code from other websites, trackers or analytics. Everything the sim runs lives in this repo.
 - Never commit passwords, API keys or tokens. The project doesn't need any.
 
+## Licence of your contribution
+
+The project is licensed under [PolyForm Noncommercial 1.0.0](LICENSE): free for any non-commercial use. By opening a pull request you agree that your contribution is released under the same licence. Map data you add from OpenStreetMap stays under the Open Database Licence, so say where it came from in your PR.
+
 ## Getting help
 
 Open an issue, or ask on your pull request. Everyone was new once. Please follow our [Code of Conduct](CODE_OF_CONDUCT.md).

@@ -10,9 +10,9 @@ No install, no login.
 
 [**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
 
-![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
+![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
 
-<sub>An unofficial, open source student project. Not affiliated with or endorsed by the University of Melbourne.</sub>
+<sub>An unofficial, community-built student project (free for non-commercial use). Not affiliated with or endorsed by the University of Melbourne.</sub>
 
 ![Start screen with a live flyover of Parkville](docs/start-screen.jpg)
 
@@ -87,7 +87,7 @@ University campus map PDFs     ──► tools/extract_directory.py ─┐
 
 ## Contributing
 
-This is built to be a **student-run open source project**: new students explore it, current students improve it.
+This is built to be a **student-run community project**, with the code public and free for non-commercial use: new students explore it, current students improve it.
 
 - **No coding needed:** add a cafe, study spot, start point or building note in [`data/community.json`](data/community.json). The guide is [docs/EDITING_DATA.md](docs/EDITING_DATA.md).
 - **Code:** plain JavaScript and three.js with no build step. Clone, run a static server, refresh.
@@ -161,6 +161,7 @@ vendor/             three.js r170 (MIT)
 * Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence, via [Overture Maps Foundation](https://overturemaps.org) release `2026-11-18.0`. Places data from Overture (CDLA Permissive 2.0). Business details change, so check opening hours before you go.
 * Building directory and residence list from the University of Melbourne's public campus and accommodation maps.
 * 3D engine: [three.js](https://threejs.org) (MIT).
-* Code: MIT, see [LICENSE](LICENSE).
+* Code and original content: [PolyForm Noncommercial 1.0.0](LICENSE). You can use, copy, change and share it for any non-commercial purpose (personal use, study, research, clubs, charities, schools and universities). Commercial use needs the maintainer's permission. Versions published before 14 December 2026 were MIT licensed and those copies stay MIT.
+* The map data keeps its own licences above (ODbL, CDLA Permissive 2.0), and three.js stays MIT.
 
 > This is an independent student project and is **not** an official University of Melbourne product.
