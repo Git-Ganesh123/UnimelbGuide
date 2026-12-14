@@ -80,7 +80,7 @@ University campus map PDFs     ──► tools/extract_directory.py ─┐
                                      index.html + js/*.js ◄───┘  (Three.js, no build step)
 ```
 
-* **Data.** `fetch_overture.py` pulls only the row groups that overlap each campus from the public [Overture Maps](https://overturemaps.org) release (buildings, transport, land use, water, trees, places and transit infrastructure, all derived from OpenStreetMap). `build_data.py` projects everything to local metres, simplifies polygons, filters places down to the categories students need, matches residences from the University's *Student Accommodation* map, and picks a clear, walkable spawn point beside every building, residence and stop.
+* **Data.** `fetch_overture.py` pulls only the row groups that overlap each campus from the public [Overture Maps](https://overturemaps.org) release (buildings, transport, land use, water, trees, places and transit infrastructure, all derived from OpenStreetMap). `build_data.py` projects everything to local metres, simplifies polygons, filters places down to the categories students need, matches residences from the University's *Student Accommodation* map, and picks a clear, walkable spawn point beside every building, residence and stop. `refine_pois.py` then cross-checks every place against Vicmap street-address points and the University's official cafe list, and moves each marker onto the facade of its real building.
 * **Directory.** `extract_directory.py` reads the building index on the official *Parkville campus map* PDF (building number, grid reference, schools, libraries and venues inside) so the HUD can tell you what each building is for.
 * **Rendering.** [Three.js](https://threejs.org) r170, vendored in `vendor/`. Buildings are extruded into merged, chunked meshes with procedural facade textures per building type (sandstone and brick for University buildings, balconies for residences, curtain walls for towers). Trees and markers are instanced. Characters are built from primitives with a procedural walk cycle. A gradient sky, sun shadows that follow you, and fog give the stylised "sim game" look.
 * **Gameplay.** Collision runs on a spatial hash of wall segments and tree trunks; the third-person camera ray-tests the same grid so it never ends up inside a wall. Pedestrians walk the footpath graph near you. Trams run along the merged tram lines.
@@ -111,10 +111,11 @@ python3 -m http.server 8000
 pip install pyarrow shapely numpy
 mkdir -p raw
 for t in "places place" "buildings building" "transportation segment" \
-         "base land_use" "base water" "base land" "base infrastructure"; do
+         "base land_use" "base water" "base land" "base infrastructure" "addresses address"; do
   set -- $t; python tools/fetch_overture.py $1 $2 raw/$2.parquet
 done
 python tools/build_data.py raw data
+python tools/refine_pois.py raw/address.parquet data   # put each place on its real building and shopfront
 python tools/extract_directory.py "GENERAL_PARKVILLE_LANDSCAPE.pdf" data/directory.json   # needs poppler-utils
 ```
 
