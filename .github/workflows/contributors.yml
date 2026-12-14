@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
       - name: Count contributions
@@ -37,6 +37,9 @@ jobs:
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           if git diff --quiet -- CONTRIBUTORS.md; then echo "No change"; exit 0; fi
+          # Already proposed exactly this table? Then leave the open pull request alone.
+          if git fetch -q origin bot/update-contributors 2>/dev/null && \
+             git diff --quiet FETCH_HEAD -- CONTRIBUTORS.md; then echo "Update PR already has this table"; exit 0; fi
           # main is protected, so the update goes on its own branch as one pull request.
           # Each new merge refreshes that same pull request; the maintainer merges it whenever.
           git config user.name "github-actions[bot]"
