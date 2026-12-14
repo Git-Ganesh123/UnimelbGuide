@@ -55,7 +55,7 @@ New here? Pick an issue labelled [**good first issue**](https://github.com/Git-G
 1. **First time here?** GitHub waits for the maintainer to press "Approve and run" before the checks start. That's a normal safety step, not a problem with your PR.
 2. **Two checks run:** *Code and data* and *Friendly language*. A green tick means they passed.
 3. **A red cross?** Click **Details** next to it. The summary at the top says exactly which line to change. Fix it on the same branch and push again: the checks rerun by themselves, and you don't need a new pull request.
-4. **Review:** the maintainer reviews every pull request and may ask for small changes.
+4. **Review:** pull requests that only add or edit places, start points or building notes in `data/community.json` are **approved and merged automatically** once both checks pass (they're labelled `auto-merge`). Anything else is labelled `needs-owner` and the maintainer reviews it personally.
 5. **Merge:** once it's merged, the live site updates by itself within a couple of minutes, and you appear in [CONTRIBUTORS.md](CONTRIBUTORS.md). Hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on a Mac) to see it.
 
 ## Troubleshooting

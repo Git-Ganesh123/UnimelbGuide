@@ -12,6 +12,7 @@ permissions:
   contents: write        # push the bot/update-contributors branch (main itself is protected)
   pull-requests: write   # open the update pull request
   actions: write         # start the checks on that pull request
+  issues: write          # (triage) labels
 
 concurrency:
   group: contributors
@@ -21,7 +22,7 @@ jobs:
   update:
     if: github.repository == 'Git-Ganesh123/UnimelbGuide' && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -34,6 +35,7 @@ jobs:
       - name: Save the table
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           if git diff --quiet -- CONTRIBUTORS.md; then echo "No change"; exit 0; fi
@@ -41,7 +43,7 @@ jobs:
           if git fetch -q origin bot/update-contributors 2>/dev/null && \
              git diff --quiet FETCH_HEAD -- CONTRIBUTORS.md; then echo "Update PR already has this table"; exit 0; fi
           # main is protected, so the update goes on its own branch as one pull request.
-          # Each new merge refreshes that same pull request; the maintainer merges it whenever.
+          # Once the checks pass on it, it is approved and merged automatically.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CONTRIBUTORS.md
@@ -52,5 +54,14 @@ jobs:
               --title "Update contributors" \
               --body "Automatic update of CONTRIBUTORS.md after a merge. Safe to merge as is."
           fi
-          # Checks don't start on their own for bot pull requests, so start them.
+          # Checks don't start on their own for bot pull requests, so start them, wait for them,
+          # then let the triage script approve and merge (it re-checks everything itself).
           gh workflow run ci.yml --ref bot/update-contributors
+          SHA=$(git rev-parse HEAD)
+          for i in $(seq 1 30); do
+            sleep 20
+            node tools/triage.mjs merge "$SHA" | tee /tmp/triage.txt
+            grep -q "^Merged" /tmp/triage.txt && exit 0
+          done
+          echo "Checks didn't finish in time; the update pull request stays open."
+        timeout-minutes: 12

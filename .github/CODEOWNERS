@@ -1,9 +1,7 @@
-# Every pull request needs a review from the maintainer before it can be merged
-# (once "Require review from Code Owners" is switched on in the repo settings).
-*                 @Git-Ganesh123
+# The maintainer reviews every change, except routine data updates, which are approved and
+# merged automatically by .github/workflows/triage.yml once every check passes.
+*                     @Git-Ganesh123
 
-# Extra care: these files control automation, safety checks and the code that runs in the browser.
-/.github/         @Git-Ganesh123
-/tools/           @Git-Ganesh123
-/vendor/          @Git-Ganesh123
-/index.html       @Git-Ganesh123
+# No owner listed = no maintainer review needed (the triage rules still apply)
+/data/community.json
+/CONTRIBUTORS.md
