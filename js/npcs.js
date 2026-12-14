@@ -1,5 +1,5 @@
 // Pedestrians that stroll along the footpath network near the player.
-import { makePerson, animatePerson } from './character.js';
+import { makePerson, animatePerson, disposePerson, setShadows } from './character.js';
 
 export class Crowd {
   constructor(world, scene, count) {
@@ -36,7 +36,7 @@ export class Crowd {
   spawnOne(px, pz, near) {
     const e = this.pickEdgeNear(px, pz, near ? 6 : 50, near ? 110 : 150);
     if (!e) return null;
-    const m = makePerson(undefined, true);
+    const m = makePerson(undefined, false);
     const person = { mesh: m, e, s: Math.random() * e.len, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.1 + Math.random() * 0.6, side: (Math.random() - 0.5) * 1.2, pause: 0 };
     this.scene.add(m);
     this.people.push(person);
@@ -68,9 +68,12 @@ export class Crowd {
       const mx = n.mesh.position.x, mz = n.mesh.position.z;
       if (Math.hypot(mx - px, mz - pz) > 190) {
         this.scene.remove(n.mesh);
+        disposePerson(n.mesh);
         this.people.splice(k, 1);
         continue;
       }
+      const near = Math.hypot(mx - px, mz - pz) < 45;
+      if (near !== n.shadow) { n.shadow = near; setShadows(n.mesh, near); }
       let speed = n.speed;
       if (n.pause > 0) { n.pause -= dt; speed = 0; }
       else if (Math.random() < dt * 0.015) n.pause = 2 + Math.random() * 5;
@@ -101,7 +104,7 @@ export class Crowd {
   }
 
   clear() {
-    for (const n of this.people) this.scene.remove(n.mesh);
+    for (const n of this.people) { this.scene.remove(n.mesh); disposePerson(n.mesh); }
     this.people = [];
   }
 }

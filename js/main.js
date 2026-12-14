@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { World, cleanName } from './world.js';
 import { Crowd } from './npcs.js';
 import { makePerson, animatePerson, randomLook, SHIRT } from './character.js';
+import { Router, RouteLine, routeLength } from './route.js';
 import { CampusMap } from './map.js';
 import { POI_CATS, drawGlyph } from './textures.js';
 
@@ -195,6 +196,8 @@ async function loadCampus(id) {
   if (state.campus !== id) { world.dispose(); return; }
   world.poiFilter = state.filter;
   state.map = new CampusMap(data, id === 'parkville' ? 0.7 : 1.0);
+  state.router = new Router(data.roads);
+  setWaypoint(null);
   state.crowd = new Crowd(world, scene, lowPower ? 16 : 42);
   renderSpawnList();
   setLoading(1);
@@ -318,8 +321,8 @@ function startSim() {
   $('#hud').hidden = false;
   $('#placeKicker').textContent = state.data.title + ' campus';
   toast(cleanName(state.spawn.n));
-  const hint = $('#hint'); hint.classList.remove('fade');
-  setTimeout(() => hint.classList.add('fade'), 9000);
+  const hint = $('#hint'); hint.classList.add('fade');
+  if (!state.hasMoved) { const mh = $('#moveHint'); mh.hidden = false; mh.classList.remove('fade'); }
 }
 
 function openMenu() {
@@ -348,8 +351,22 @@ function toast(msg) {
   toastT = setTimeout(() => t.classList.remove('show'), 2600);
 }
 
+const routeLine = new RouteLine(scene);
+let routeFrom = null, routeT = 0;
+function updateRoute(force) {
+  if (!state.waypoint || !state.router) { routeLine.set(null); state.route = null; return; }
+  const { x, z } = state.pos;
+  if (!force && routeFrom && Math.hypot(x - routeFrom[0], z - routeFrom[1]) < 4) return;
+  routeFrom = [x, z];
+  const pts = state.router.route(x, z, state.waypoint.x, state.waypoint.z);
+  state.route = pts;
+  routeLine.set(pts && Math.hypot(state.waypoint.x - x, state.waypoint.z - z) > 10 ? pts : null);
+}
+
 function setWaypoint(wp) {
   state.waypoint = wp;
+  routeFrom = null;
+  if (state.router) updateRoute(true);
   $('#waypoint').hidden = !wp;
   beacon.visible = !!wp;
   if (wp) {
@@ -506,6 +523,14 @@ function drawBigMap() {
       const [qx, qz] = m.w2m(s.tx, s.tz);
       const t = cleanName(s.n);
       g.strokeText(t, qx, qz); g.fillText(t, qx, qz);
+    }
+  }
+  if (state.route) {
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [w, col] of [[9, 'rgba(255,255,255,.9)'], [5, '#2563eb']]) {
+      g.strokeStyle = col; g.lineWidth = (w * dpr) / z; g.beginPath();
+      for (let i = 0; i < state.route.length; i += 2) { const [qx, qz] = m.w2m(state.route[i], state.route[i + 1]); i ? g.lineTo(qx, qz) : g.moveTo(qx, qz); }
+      g.stroke();
     }
   }
   if (state.waypoint) {
@@ -667,6 +692,13 @@ function updatePlayer(dt) {
   const running = keys.has('run') || state.run;
   const target = mag * (running ? 7.5 : 3.4);
   state.speed += (target - state.speed) * Math.min(1, dt * 10);
+  if (mag > 0.05 && !state.hasMoved) {
+    state.hasMoved = true;
+    const mh = $('#moveHint'); mh.classList.add('fade');
+    setTimeout(() => { mh.hidden = true; }, 700);
+    const hint = $('#hint'); hint.classList.remove('fade');
+    setTimeout(() => hint.classList.add('fade'), 7000);
+  }
   if (mag > 0.05) {
     const fx = -Math.sin(state.yaw), fz = -Math.cos(state.yaw);
     const rx = Math.cos(state.yaw), rz = -Math.sin(state.yaw);
@@ -772,7 +804,7 @@ function updateHud(dt) {
     // waypoint
     if (state.waypoint) {
       const d = Math.hypot(state.waypoint.x - state.pos.x, state.waypoint.z - state.pos.z);
-      $('#wpDist').textContent = fmtDist(d);
+      $('#wpDist').textContent = fmtDist(state.route && d > 10 ? Math.max(d, routeLength(state.route)) : d);
       if (d < 14 && !arrived) { arrived = true; toast('You have arrived: ' + state.waypoint.n); }
       if (d > 30) arrived = false;
     }
@@ -783,7 +815,7 @@ function updateHud(dt) {
     miniT = 0.1;
     const mm = $('#minimap');
     const g = mm.getContext('2d');
-    state.map.drawMini(g, state.pos.x, state.pos.z, -state.yaw, state.waypoint, state.data.pois, state.filter);
+    state.map.drawMini(g, state.pos.x, state.pos.z, -state.yaw, state.waypoint, state.data.pois, state.filter, state.route);
   }
   nearT -= dt;
   if (nearT <= 0 && !$('#nearby').hidden) { nearT = 1; renderNearby(); }
@@ -801,6 +833,9 @@ function frame() {
       updatePlayer(dt);
       updateCamera(dt);
       updateHud(dt);
+      routeT -= dt;
+      if (routeT <= 0) { routeT = 0.4; updateRoute(false); }
+      routeLine.update(dt);
       state.crowd.update(dt, state.pos.x, state.pos.z);
       state.world.update(dt, state.pos, camera);
     } else {
@@ -842,4 +877,4 @@ function frame() {
 })();
 
 // Expose for debugging / automated checks
-window.__sim = { state, scene, camera, renderer, teleport, startSim };
+window.__sim = { state, scene, camera, renderer, teleport, startSim, setWaypoint };
