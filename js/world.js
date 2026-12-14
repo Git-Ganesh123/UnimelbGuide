@@ -2,6 +2,7 @@
 // (collision, nearest building, camera occlusion).
 import * as THREE from 'three';
 import { StreetLife } from './street.js';
+import { buildSports, buildClockTower } from './landmarks.js';
 import { signTexture, posterTexture, facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
 
 const CHUNK = 250;
@@ -470,6 +471,15 @@ export class World {
     this.buildTrams();
     this.buildLabels();
     this.buildSigns();
+    buildSports(this.group, d.sports);
+    const tower = buildClockTower(this.group, d.buildings);
+    this.tower = tower;
+    if (tower) {
+      const oi = d.buildings.findIndex((b) => b.n === 'Old Arts Building');
+      const h = tower.r;
+      const c = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => [tower.x + a, tower.z + b]);
+      for (let k = 0; k < 4; k++) this.addSeg(c[k][0], c[k][1], c[(k + 1) % 4][0], c[(k + 1) % 4][1], oi);
+    }
     this.ready = true;
     progress(1, 'Ready');
   }
