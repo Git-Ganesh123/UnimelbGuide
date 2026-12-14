@@ -24,6 +24,7 @@ const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's',
 // Pure numbers (coordinates, sizes) are left alone; only mixed tokens like 5h1t are decoded.
 const words = (text) => text.toLowerCase().split(/[^a-z0-9@$!]+/)
   .filter((t) => /[a-z]/.test(t))
+  .filter((t) => !(/\d/.test(t) && /^[0-9a-f]{6,}$/.test(t))) // commit hashes, colours
   .flatMap((t) => t.replace(/[013457@$!]/g, (c) => LEET[c]).split(/[^a-z]+/))
   .filter(Boolean);
 const squeeze = (w) => w.replace(/(.)\1+/g, '$1'); // fuuuuck → fuck
