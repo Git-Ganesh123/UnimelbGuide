@@ -1,0 +1,24 @@
+name: Missing or wrong place
+description: A building, shop, residence or stop is missing, misplaced or mislabelled
+labels: [data, good first issue]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Place name
+    validations:
+      required: true
+  - type: dropdown
+    id: campus
+    attributes:
+      label: Campus
+      options: [Parkville, Southbank]
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: Latitude and longitude (right-click on openstreetmap.org → "Show address"), or a street address.
+  - type: textarea
+    id: details
+    attributes:
+      label: What's wrong or missing?

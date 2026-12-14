@@ -151,6 +151,35 @@ function setLoading(frac, text) {
 }
 
 let directory = {};
+let community = null;
+const CATS = new Set(['convenience', 'supermarket', 'food', 'fastfood', 'cafe', 'pharmacy', 'health', 'atm', 'post', 'library', 'books', 'gym', 'bar', 'police', 'toilets']);
+
+// Merge data/community.json (places, start points and notes added by contributors) into a campus.
+async function mergeCommunity(id, data) {
+  if (data._community) return;
+  data._community = true;
+  if (community === null) {
+    try { community = await fetchJSON('data/community.json', () => {}); } catch (e) { community = {}; }
+  }
+  const c = community[id];
+  if (!c) return;
+  const [lon0, lat0] = data.origin;
+  const kx = Math.cos((lat0 * Math.PI) / 180) * 111320, kz = 110574;
+  const xy = (o) => [(o.lon - lon0) * kx, -(o.lat - lat0) * kz];
+  data.notes = {};
+  for (const p of c.places || []) {
+    if (!CATS.has(p.category) || typeof p.lat !== 'number') continue;
+    const [x, z] = xy(p);
+    data.pois.push({ n: String(p.name), c: p.category, x, z, ...(p.note ? { a: String(p.note) } : {}), community: true });
+  }
+  for (const s of c.startPoints || []) {
+    if (!['building', 'residence', 'tram', 'train'].includes(s.type) || typeof s.lat !== 'number') continue;
+    const [x, z] = xy(s);
+    const yaw = -((s.facing || 0) * Math.PI) / 180;
+    data.spawns.push({ n: String(s.name), t: s.type, x, z, yaw, tx: x, tz: z, note: s.note ? String(s.note) : undefined, community: true });
+  }
+  for (const b of c.buildingNotes || []) if (b.match && b.note) data.notes[String(b.match)] = String(b.note);
+}
 async function loadCampus(id) {
   state.campus = id;
   setLoading(0, 'Loading campus…');
@@ -158,6 +187,7 @@ async function loadCampus(id) {
   if (state.crowd) { state.crowd.clear(); state.crowd = null; }
   const data = state.cache[id] || (state.cache[id] = await fetchJSON(`data/${id}.json`, (f, got) => setLoading(f * 0.3, `Downloading map data… ${(got / 1e6).toFixed(1)} MB`)));
   if (state.campus !== id) return;
+  await mergeCommunity(id, data);
   state.data = data;
   const world = new World(scene, data, { mobile: lowPower });
   state.world = world;
@@ -181,6 +211,7 @@ const TYPE_META = {
 };
 
 function spawnSub(s) {
+  if (s.note) return s.note;
   if (s.t === 'residence') {
     const k = s.rk === 'commercial' ? 'Commercial student housing' : s.rk === 'college' ? 'Residential college' : 'University residence';
     return s.beds ? `${k} · ${s.beds} beds` : k;
@@ -713,6 +744,8 @@ function updateHud(dt) {
       const parts = [];
       if (nb.b.d) parts.push('Building ' + nb.b.d + (e ? ' · map grid ' + e.grid : ''));
       if (e && e.inside.length) parts.push(e.inside.map((x) => x.name).join(', '));
+      const note = state.data.notes && Object.keys(state.data.notes).find((k) => nb.b.n.startsWith(k));
+      if (note) parts.push(state.data.notes[note]);
       const res = state.data.spawns.find((s) => s.t === 'residence' && s.n === nb.b.n);
       if (res) parts.push(spawnSub(res));
       info.textContent = parts.join(' — ');

@@ -1,0 +1,11 @@
+name: Feature idea
+description: Suggest something that would help new students
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should the sim do, and how would it help a new student?
+    validations:
+      required: true

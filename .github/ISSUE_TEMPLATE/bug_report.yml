@@ -1,0 +1,22 @@
+name: Bug report
+description: Something in the sim is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: Campus, start point, and what you pressed.
+      placeholder: "Parkville, start at Tram Stop 1, walk north for 20 seconds..."
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: "MacBook, Chrome 131 / iPhone 15, Safari"
