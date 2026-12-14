@@ -1,0 +1,35 @@
+{
+  "_readme": "Community additions, merged into the sim at load time. No Python needed: edit this file, run `node tools/validate.mjs`, open a pull request. Coordinates are latitude/longitude (right-click a spot on openstreetmap.org and choose 'Show address', or copy them from any map app). See docs/EDITING_DATA.md.",
+  "parkville": {
+    "places": [
+      {
+        "name": "Student Precinct (Student Pavilion and Arts & Cultural Building)",
+        "category": "food",
+        "lat": -37.79885,
+        "lon": 144.96300,
+        "note": "Food outlets, Student Services and the Rowden White Library area"
+      }
+    ],
+    "startPoints": [
+      {
+        "name": "South Lawn",
+        "type": "building",
+        "lat": -37.79835,
+        "lon": 144.95990,
+        "facing": 0,
+        "note": "The big lawn in the middle of Parkville campus"
+      }
+    ],
+    "buildingNotes": [
+      {
+        "match": "Baillieu Library",
+        "note": "Main library for arts, humanities and social sciences. Quiet study upstairs."
+      }
+    ]
+  },
+  "southbank": {
+    "places": [],
+    "startPoints": [],
+    "buildingNotes": []
+  }
+}

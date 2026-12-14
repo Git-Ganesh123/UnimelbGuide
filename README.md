@@ -8,7 +8,11 @@ A browser-based 3D walking simulator of the **Parkville** and **Southbank** camp
 Pick a building, a residence or the tram stop you'll arrive at, hit **Start sim**, and explore.
 No install, no login.
 
-[**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
+[**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
+
+![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
+
+<sub>An unofficial, open source student project. Not affiliated with or endorsed by the University of Melbourne.</sub>
 
 ![Start screen with a live flyover of Parkville](docs/start-screen.jpg)
 
@@ -78,6 +82,15 @@ University campus map PDFs     ──► tools/extract_directory.py ─┐
 * **Rendering.** [Three.js](https://threejs.org) r170, vendored in `vendor/`. Buildings are extruded into merged, chunked meshes with procedural facade textures per building type (sandstone and brick for University buildings, balconies for residences, curtain walls for towers). Trees and markers are instanced. Characters are built from primitives with a procedural walk cycle. A gradient sky, sun shadows that follow you, and fog give the stylised "sim game" look.
 * **Gameplay.** Collision runs on a spatial hash of wall segments and tree trunks; the third-person camera ray-tests the same grid so it never ends up inside a wall. Pedestrians walk the footpath graph near you. Trams run along the merged tram lines.
 
+## Contributing
+
+This is built to be a **student-run open source project**: new students explore it, current students improve it.
+
+- **No coding needed:** add a cafe, study spot, start point or building note in [`data/community.json`](data/community.json). The guide is [docs/EDITING_DATA.md](docs/EDITING_DATA.md).
+- **Code:** plain JavaScript and three.js with no build step. Clone, run a static server, refresh.
+- Start with a [good first issue](https://github.com/Git-Ganesh123/UnimelbGuide/labels/good%20first%20issue), then read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Every pull request is checked automatically by `node tools/validate.mjs`.
+
 ## Run it locally
 
 Any static web server works (the page fetches JSON, so opening the file directly won't).
@@ -121,7 +134,7 @@ js/character.js     stylised people + walk cycle
 js/npcs.js          pedestrians on the footpath network
 js/map.js           minimap and full-screen map
 js/textures.js      procedural facades, ground, icons, labels
-data/               generated campus JSON + building directory
+data/               generated campus JSON, building directory, community.json (hand-edited)
 tools/              data pipeline (Python)
 vendor/             three.js r170 (MIT)
 ```
