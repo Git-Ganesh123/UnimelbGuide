@@ -2,7 +2,7 @@
 // (collision, nearest building, camera occlusion).
 import * as THREE from 'three';
 import { StreetLife } from './street.js';
-import { facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
+import { signTexture, posterTexture, facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
 
 const CHUNK = 250;
 const CELL = 16;
@@ -137,6 +137,14 @@ const LANDMARKS = [
   [/^(Melbourne Connect|Student Pavilion)/i, 'timber'],
 ];
 const WHITE = new THREE.Color(0.97, 0.97, 0.97);
+// In-person wall colours for well-known buildings (name prefix -> colour)
+const COLOURS = [
+  [/^Building 130$|^Union House/i, '#a8735a'], // brown brick
+  [/^Beaurepaire/i, '#e3d8c3'], [/^Babel/i, '#e2d1ab'], // cream brick
+  [/^Redmond Barry/i, '#d2cec5'], [/^John Medley/i, '#cbc6bc'], [/^Doug McDonell/i, '#bdb8ae'], // concrete
+  [/^Raymond Priestley/i, '#d4c6aa'], [/^Baillieu Library/i, '#dcd3c2'],
+  [/^Sidney Myer Asia/i, '#45484d'], [/^Glyn Davis/i, '#ddd8cc'],
+];
 
 function ribbon(acc, pts, w, y, vScale, uAcross = 1) {
   const n = pts.length / 2;
@@ -363,6 +371,8 @@ export class World {
       } else {
         const uOff = r() * 8;
         const lm = b.n ? LANDMARKS.find(([re]) => re.test(b.n)) : null;
+        const known = b.n ? COLOURS.find(([re]) => re.test(b.n)) : null;
+        if (known) col.set(known[1]);
         const style = lm ? 'lm_' + lm[1] : kind;
         const wc = lm ? WHITE : col;
         // ground-floor band: shopfronts, lobbies, stone plinths
@@ -459,6 +469,7 @@ export class World {
     this.buildStops();
     this.buildTrams();
     this.buildLabels();
+    this.buildSigns();
     this.ready = true;
     progress(1, 'Ready');
   }
@@ -624,6 +635,58 @@ export class World {
       }
       this.group.add(tram);
       this.trams.push({ mesh: tram, line: L, s: Math.random() * L.len, dir: Math.random() < 0.5 ? 1 : -1, wait: 0 });
+    }
+  }
+
+  // Name plaques on the facade each start point faces, with a couple of noticeboard posters
+  buildSigns() {
+    const d = this.data;
+    const geo = new THREE.PlaneGeometry(1, 1);
+    const posterMats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: posterTexture(i), roughness: 0.8 }));
+    const board = new THREE.MeshStandardMaterial({ color: '#2b3442', roughness: 0.7 });
+    let pi = 0;
+    for (const sp of d.spawns) {
+      if (sp.t !== 'building' && sp.t !== 'residence') continue;
+      // find the wall point nearest the spawn on the target building
+      const nb = this.nearestBuilding ? this.nearestBuilding(sp.x, sp.z, 25) : null;
+      if (!nb || !nb.b || nb.b.cp) continue;
+      const r = nb.b.p;
+      let best = null;
+      for (let i = 0; i < r.length; i += 2) {
+        const j = (i + 2) % r.length;
+        const ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        if (l2 < 9) continue;
+        const t = Math.max(0.15, Math.min(0.85, ((sp.x - ax) * dx + (sp.z - az) * dz) / l2));
+        const px = ax + dx * t, pz = az + dz * t, dd = Math.hypot(sp.x - px, sp.z - pz);
+        if (!best || dd < best.dd) best = { px, pz, dx, dz, l: Math.sqrt(l2), dd };
+      }
+      if (!best || best.dd > 30) continue;
+      let nx = best.dz / best.l, nz = -best.dx / best.l;
+      if (nx * (sp.x - best.px) + nz * (sp.z - best.pz) < 0) { nx = -nx; nz = -nz; }
+      const yaw = Math.atan2(nx, nz);
+      const name = cleanName(sp.n);
+      const h = Math.min(nb.b.h - 0.8, 3.6);
+      const sign = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: signTexture(name, sp.d || ''), roughness: 0.6 }));
+      sign.scale.set(2.8, 0.62, 1);
+      sign.position.set(best.px + nx * 0.06, Math.max(2.2, h), best.pz + nz * 0.06);
+      sign.rotation.y = yaw;
+      this.group.add(sign);
+      if (sp.t === 'building' && best.l > 7) {
+        // noticeboard with two posters beside the sign
+        const ux = best.dx / best.l, uz = best.dz / best.l;
+        const cx = best.px + ux * 2.4 + nx * 0.05, cz = best.pz + uz * 2.4 + nz * 0.05;
+        const bd = new THREE.Mesh(geo, board);
+        bd.scale.set(1.9, 1.3, 1); bd.position.set(cx, 1.55, cz); bd.rotation.y = yaw;
+        this.group.add(bd);
+        for (const o of [-0.45, 0.45]) {
+          const ps = new THREE.Mesh(geo, posterMats[pi++ % posterMats.length]);
+          ps.scale.set(0.78, 1.1, 1);
+          ps.position.set(cx + ux * o + nx * 0.02, 1.55, cz + uz * o + nz * 0.02);
+          ps.rotation.y = yaw;
+          this.group.add(ps);
+        }
+      }
     }
   }
 

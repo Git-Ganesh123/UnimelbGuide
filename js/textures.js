@@ -475,3 +475,55 @@ export function labelTexture(text, sub, color = '#0b1f4d') {
   cache.set(key, t);
   return t;
 }
+
+// Building name sign: navy plaque with white lettering and the building number.
+export function signTexture(name, num) {
+  const W = 512, H = 112;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#0b1f4d'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff'; x.fillRect(0, H - 6, W, 6);
+  let left = 22;
+  if (num) {
+    x.fillStyle = '#ffffff'; x.beginPath(); x.roundRect(16, 18, 92, 76, 10); x.fill();
+    x.fillStyle = '#0b1f4d'; x.font = '800 44px Archivo, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(num, 62, 58, 80);
+    left = 128;
+  }
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff';
+  let size = 60;
+  x.font = `700 ${size}px Archivo, Arial, sans-serif`;
+  while (x.measureText(name).width > W - left - 20 && size > 22) { size -= 2; x.font = `700 ${size}px Archivo, Arial, sans-serif`; }
+  x.fillText(name, left, 56, W - left - 16);
+  const t = tex(c, false);
+  t.anisotropy = 4;
+  return t;
+}
+
+// A few generic campus noticeboard posters (made up, no real events or logos).
+const POSTERS = [
+  ['#ff5a3c', '#fff7ed', 'CLUBS', 'WEEK', 'Find your people'],
+  ['#2563eb', '#eff6ff', 'FREE', 'BBQ', 'Thursday 12pm, South Lawn'],
+  ['#16a34a', '#f0fdf4', 'STUDY', 'LATE', 'Libraries open till 10pm'],
+  ['#7c3aed', '#f5f3ff', 'O-WEEK', 'HELLO!', 'Welcome to campus'],
+  ['#0891b2', '#ecfeff', 'TALK TO', 'SOMEONE', 'Free student counselling'],
+  ['#f59e0b', '#fffbeb', 'GIG', 'NIGHT', 'Live music, Friday'],
+];
+export function posterTexture(i) {
+  const key = 'poster-' + i;
+  if (cache.has(key)) return cache.get(key);
+  const [bg, fg, a, b, sub] = POSTERS[i % POSTERS.length];
+  const W = 128, H = 180;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = fg; x.fillRect(0, 0, W, H);
+  x.fillStyle = bg; x.fillRect(6, 6, W - 12, 112);
+  x.fillStyle = 'rgba(255,255,255,.25)';
+  x.beginPath(); x.arc(W - 20, 30, 34, 0, 7); x.fill();
+  x.fillStyle = '#ffffff'; x.font = '900 26px Archivo, Arial, sans-serif'; x.textAlign = 'center';
+  x.fillText(a, W / 2, 56, W - 20); x.fillText(b, W / 2, 90, W - 20);
+  x.fillStyle = '#1f2937'; x.font = '600 11px Archivo, Arial, sans-serif';
+  x.fillText(sub, W / 2, 140, W - 14);
+  x.fillStyle = bg; x.fillRect(30, 156, W - 60, 8);
+  const t = tex(c, false);
+  cache.set(key, t);
+  return t;
+}
