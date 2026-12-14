@@ -84,6 +84,8 @@ A pull request that only adds or edits entries in `data/community.json` is merge
 - **free of links, emails and HTML**, including short links like `bit.ly/...`.
 - **about the place, not a person**: no names of who lives somewhere, phone numbers, addresses or social media handles. Words like these send the pull request to the maintainer to read first.
 
+Small wording fixes to `README.md`, `CONTRIBUTING.md` or the pages in `docs/` (up to 40 changed lines, no new links or images) are merged automatically too.
+
 Everything else still works. It just waits for a person to review it.
 
 ## Check your change
