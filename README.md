@@ -37,7 +37,7 @@ Starting uni is overwhelming. Which building is "Arts West"? Where's the nearest
 | 🧭 **Wayfinding** | Compass, north-up minimap, a full-screen pannable campus map with street names, a destination beacon, walking time and teleport. |
 | 🏫 **Campus directory built in** | Walk up to a building and the card tells you its number, map grid and what's inside (schools, libraries, theatres, galleries), taken from the official Parkville campus map. |
 | 🏗️ **Detailed buildings** | Shopfront and lobby ground floors, cornices, and hand-drawn facades for landmarks such as Little Hall, the Old Quad, Old Arts, Arts West and Melbourne Connect. |
-| 🚋 **Living world** | Trams glide along the real tram lines, cars drive on the left and stop for you, students with faces, hairstyles and backpacks wander the footpaths, and street lamps line the roads. |
+| 🚋 **Living world** | Trams glide along the real tram lines, cars drive on the left and stop for you, real mapped benches, bins, bike racks, drinking fountains and artworks sit where they are on the ground, planters fill the big plazas, students with faces, hairstyles and backpacks wander the footpaths, and street lamps line the roads. |
 | 📱 **Runs anywhere** | Plain static site. Works on desktop and mobile browsers with WebGL. |
 
 <table>
@@ -116,6 +116,7 @@ for t in "places place" "buildings building" "transportation segment" \
 done
 python tools/build_data.py raw data
 python tools/refine_pois.py raw/address.parquet data   # put each place on its real building and shopfront
+python tools/add_furniture.py raw/infrastructure.parquet data   # benches, bins, bike racks, planters
 python tools/extract_directory.py "GENERAL_PARKVILLE_LANDSCAPE.pdf" data/directory.json   # needs poppler-utils
 ```
 
