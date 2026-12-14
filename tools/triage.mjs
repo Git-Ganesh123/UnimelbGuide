@@ -3,6 +3,7 @@
 // Routine pull requests are approved and merged automatically once every check passes:
 //   • data PRs that only add or edit places, start points or building notes in data/community.json
 //   • the contributors bot's CONTRIBUTORS.md update
+//   • small docs fixes (up to 40 lines of README, CONTRIBUTING or docs/*.md, no new links)
 // Everything else is labelled "needs-owner" and waits for the maintainer.
 //
 // Safety: this script never runs or imports code from a pull request. It only reads the PR's
@@ -84,6 +85,31 @@ export function checkCommunity(baseText, headText) {
   return why;
 }
 
+// ---- Docs fixes ----
+// Markdown pages anyone can polish. The rules pages (security, conduct, licence) and anything
+// under .github stay with the maintainer.
+const DOC_FILE = /^(README|CONTRIBUTING)\.md$|^docs\/[\w./-]+\.md$/;
+const DOC_KEEP = /^(SECURITY|CODE_OF_CONDUCT|LICEN[CS]E|CONTRIBUTORS)/i;
+const MAX_DOC_LINES = 40;
+export function checkDocs(files) {
+  const why = [];
+  let lines = 0;
+  for (const f of files) {
+    if (f.status !== 'modified') why.push(`it ${f.status} ${f.filename}`);
+    lines += (f.additions || 0) + (f.deletions || 0);
+    if (!f.patch) { why.push(`${f.filename} has no readable diff`); continue; }
+    for (const line of f.patch.split('\n')) {
+      if (!line.startsWith('+') || line.startsWith('+++')) continue;
+      const t = line.slice(1);
+      if (/https?:|www\.|\]\(|<|@|\b(javascript|data):|\b[a-z0-9-]+\.(com|net|org|io|au|xyz|ly|gg|me|co|app|link|site|tk|ru)\b/i.test(t)) why.push(`${f.filename} adds a link, email, image or HTML`);
+      if (/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/.test(t)) why.push(`${f.filename} adds hidden characters`);
+      if (REVIEW_WORDS.test(t)) why.push(`${f.filename} mentions something a person should check (${t.match(REVIEW_WORDS)[0]})`);
+    }
+  }
+  if (lines > MAX_DOC_LINES) why.push(`it changes ${lines} lines of docs (routine fixes change up to ${MAX_DOC_LINES})`);
+  return [...new Set(why)];
+}
+
 // Returns { kind, ok, why[] }
 async function classify(pr) {
   const files = [];
@@ -102,6 +128,12 @@ async function classify(pr) {
     return { kind: 'contributors update', ok, why: ok ? [] : ['the contributors bot changed files other than CONTRIBUTORS.md'] };
   }
   if (author === OWNER) return { kind: 'maintainer', ok: false, why: ['it was opened by the maintainer'] };
+
+  // Small fixes to documentation (typos, clearer wording) are routine too
+  if (names.length && names.every((n) => DOC_FILE.test(n) && !DOC_KEEP.test(n))) {
+    const why = checkDocs(files);
+    return { kind: 'docs fix', ok: why.length === 0, why };
+  }
 
   const why = [];
   for (const f of files) {
@@ -140,11 +172,11 @@ async function label(number) {
   console.log(`#${number}: ${c.kind}, ${c.ok ? 'routine' : 'needs owner'} ${c.why.join('; ')}`);
   if (c.ok) {
     await setLabel(pr, 'auto-merge');
-    if (c.kind === 'data') await say(pr, `Thanks for contributing! 🎉 This is a routine data change, so it will be **merged automatically** as soon as both checks (*Code and data* and *Friendly language*) pass. If a check fails, click **Details** to see what to fix, then push again.`);
+    if (c.kind === 'data' || c.kind === 'docs fix') await say(pr, `Thanks for contributing! 🎉 This is a routine ${c.kind === 'data' ? 'data change' : 'docs fix'}, so it will be **merged automatically** as soon as both checks (*Code and data* and *Friendly language*) pass. If a check fails, click **Details** to see what to fix, then push again.`);
   } else {
     await setLabel(pr, 'needs-owner');
     if (c.kind === 'maintainer') return;
-    await say(pr, `Thanks for contributing! 🎉 This change goes beyond routine data updates, so the maintainer (@${OWNER}) will review it personally.\n\nWhy: ${c.why.join('; ')}.\n\nTip: pull requests that only add or edit places, start points or building notes in \`data/community.json\` are merged automatically once the checks pass.`);
+    await say(pr, `Thanks for contributing! 🎉 This change goes beyond routine data updates, so the maintainer (@${OWNER}) will review it personally.\n\nWhy: ${c.why.join('; ')}.\n\nTip: pull requests that only add or edit places, start points or building notes in \`data/community.json\`, or make a small wording fix to the docs, are merged automatically once the checks pass.`);
     await post(`pulls/${number}/requested_reviewers`, { reviewers: [OWNER] }).catch(() => {});
   }
 }
