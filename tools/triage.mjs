@@ -223,9 +223,17 @@ const [cmd, arg] = process.argv.slice(2);
 if (!cmd) { /* imported for testing */ }
 else if (cmd === 'label') await label(Number(arg));
 else if (cmd === 'merge') await merge(arg);
+else if (cmd === 'triage') { // after the checks finish: label and comment, then merge if they passed
+  const pr = (await api('pulls?state=open&per_page=100')).find((p) => p.head.sha === arg);
+  if (!pr) console.log(`No open pull request has head ${arg}; nothing to do.`);
+  else {
+    await label(pr.number);
+    if (process.argv[4] === 'success') await merge(arg);
+  }
+}
 else if (cmd === 'check') { // read-only dry run: what would happen to this PR?
   const pr = await api(`pulls/${arg}`);
   const c = await classify(pr);
   console.log(`#${arg} (${pr.user.login}): ${c.kind}: ${c.ok ? 'would merge automatically once checks pass' : 'goes to the maintainer'}${c.why.length ? ' (' + c.why.join('; ') + ')' : ''}`);
 }
-else { console.error('usage: triage.mjs label <pr> | merge <sha> | check <pr>'); process.exit(2); }
+else { console.error('usage: triage.mjs label <pr> | merge <sha> | triage <sha> <conclusion> | check <pr>'); process.exit(2); }
