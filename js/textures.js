@@ -199,6 +199,15 @@ export function landmarkTexture(style) {
       x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(ox + 8, oy, 3, 112);
     }
     x.fillStyle = '#e1ddd5'; x.fillRect(0, 98, W, 14); x.fillRect(0, 210, W, 14);
+  } else if (style === 'tanbrick') {
+    // John Medley towers: tan brick (a nod to the Old Quad's sandstone) with staggered windows
+    brick(x, 0, 0, W, H, '#c79f6e');
+    for (let fy = 0; fy < 2; fy++) for (let i = 0; i < 4; i++) {
+      const ox = i * 64 + (fy ? 18 : 0), oy = fy * 112;
+      x.fillStyle = '#e4d6bd'; x.fillRect(ox + 10, oy + 84, 34, 6); // precast sill
+      glass(ox + 12, oy + 22, 30, 62, '#4b6582');
+      x.fillStyle = 'rgba(0,0,0,0.3)'; x.fillRect(ox + 12, oy + 22, 30, 5);
+    }
   } else if (style === 'brownbrick') {
     // interwar brown brick with steel-framed windows (Union House)
     brick(x, 0, 0, W, H, '#8f5b43');
@@ -577,6 +586,53 @@ export function posterTexture(i) {
 }
 
 // Blue street-name blade, City of Melbourne style (white text on blue, thin white border)
+// Navy campus wayfinding pylon: gate number and street in white
+export function gatePylonTexture(gate, street) {
+  const key = 'pylon-' + gate;
+  if (cache.has(key)) return cache.get(key);
+  const W = 128, H = 352;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#0d2c6b'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center';
+  x.font = '700 30px Archivo, Arial, sans-serif'; x.fillText(gate, W / 2, 52);
+  x.font = '500 15px Archivo, Arial, sans-serif'; x.fillText(street, W / 2, 78);
+  x.fillRect(16, 96, W - 32, 2);
+  // a walking figure and an arrow into campus
+  x.beginPath(); x.arc(W / 2, 140, 9, 0, Math.PI * 2); x.fill();
+  x.fillRect(W / 2 - 4, 152, 8, 30);
+  x.save(); x.translate(W / 2, 182); x.rotate(0.35); x.fillRect(-3, 0, 6, 26); x.restore();
+  x.save(); x.translate(W / 2, 182); x.rotate(-0.35); x.fillRect(-3, 0, 6, 26); x.restore();
+  x.beginPath(); x.moveTo(W / 2, 236); x.lineTo(W / 2 + 18, 262); x.lineTo(W / 2 - 18, 262); x.closePath(); x.fill();
+  x.fillRect(W / 2 - 5, 260, 10, 22);
+  x.font = '500 13px Archivo, Arial, sans-serif'; x.fillText('Pedestrians', W / 2, 312);
+  x.fillText('and cyclists', W / 2, 330);
+  const t = tex(c, false);
+  cache.set(key, t);
+  return t;
+}
+
+// "Welcome  [shield]  Wominjeka" in white serif on university navy
+export function welcomeTexture() {
+  if (cache.has('welcome')) return cache.get('welcome');
+  const W = 1024, H = 102;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#0d2c6b'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 6, W, 2); x.fillRect(0, H - 8, W, 2);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '600 52px Georgia, "Times New Roman", serif';
+  x.fillText('Welcome', W * 0.27, H / 2 + 3);
+  x.fillText('Wominjeka', W * 0.72, H / 2 + 3);
+  // a plain shield between the words
+  const sx = W / 2, sy = 20;
+  x.beginPath(); x.moveTo(sx - 20, sy); x.lineTo(sx + 20, sy); x.lineTo(sx + 20, sy + 30);
+  x.quadraticCurveTo(sx + 20, sy + 52, sx, sy + 62); x.quadraticCurveTo(sx - 20, sy + 52, sx - 20, sy + 30); x.closePath(); x.fill();
+  x.fillStyle = '#0d2c6b'; x.fillRect(sx - 14, sy + 20, 28, 4);
+  const t = tex(c, false);
+  t.anisotropy = 4;
+  cache.set('welcome', t);
+  return t;
+}
+
 export function streetBladeTexture(name) {
   const key = 'blade-' + name;
   if (cache.has(key)) return cache.get(key);
