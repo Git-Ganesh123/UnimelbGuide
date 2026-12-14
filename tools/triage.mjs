@@ -1,0 +1,174 @@
+// Pull request triage, run by .github/workflows/triage.yml.
+//
+// Routine pull requests are approved and merged automatically once every check passes:
+//   • data PRs that only add or edit places, start points or building notes in data/community.json
+//   • the contributors bot's CONTRIBUTORS.md update
+// Everything else is labelled "needs-owner" and waits for the maintainer.
+//
+// Safety: this script never runs or imports code from a pull request. It only reads the PR's
+// file list and file contents through the GitHub API, as data.
+//
+// Usage (in the workflow):
+//   node tools/triage.mjs label <pr-number>     label the PR and explain what happens next
+//   node tools/triage.mjs merge <head-sha>      after checks pass: approve and merge if routine
+
+const REPO = process.env.GITHUB_REPOSITORY || 'Git-Ganesh123/UnimelbGuide';
+const TOKEN = process.env.GITHUB_TOKEN;
+const OWNER = REPO.split('/')[0];
+const MAX_NEW_ENTRIES = 10;
+
+async function api(path, opts = {}) {
+  const res = await fetch(`https://api.github.com/${path.startsWith('repos/') ? path : `repos/${REPO}/${path}`}`, {
+    ...opts,
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${TOKEN}`, 'User-Agent': 'pr-triage', ...(opts.headers || {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (!res.ok) throw new Error(`${opts.method || 'GET'} ${path}: ${res.status} ${await res.text()}`);
+  return res.status === 204 ? null : res.json();
+}
+const post = (path, body, method = 'POST') => api(path, { method, body });
+
+async function fileAt(repo, path, ref) {
+  try {
+    const f = await api(`repos/${repo}/contents/${path}?ref=${ref}`);
+    return Buffer.from(f.content, 'base64').toString('utf8');
+  } catch { return null; }
+}
+
+// ---- Rules ---------------------------------------------------------------------------------
+const ENTRY_KEYS = {
+  places: ['name', 'category', 'lat', 'lon', 'note'],
+  startPoints: ['name', 'type', 'lat', 'lon', 'facing', 'note'],
+  buildingNotes: ['match', 'note'],
+};
+const keyOf = (e) => e.name ?? e.match;
+
+export function checkCommunity(baseText, headText) {
+  const why = [];
+  let base, head;
+  try { base = JSON.parse(baseText); } catch { return ['the current data/community.json could not be read']; }
+  try { head = JSON.parse(headText); } catch { return ['data/community.json is not valid JSON']; }
+  let added = 0;
+  for (const [campus, block] of Object.entries(head)) {
+    if (campus.startsWith('_')) {
+      if (JSON.stringify(block) !== JSON.stringify(base[campus])) why.push(`it changes the "${campus}" instructions block`);
+      continue;
+    }
+    if (!base[campus]) { why.push(`it adds a new campus "${campus}"`); continue; }
+    for (const section of Object.keys(block)) if (!ENTRY_KEYS[section]) why.push(`it adds a new section "${campus}.${section}"`);
+    for (const [section, keys] of Object.entries(ENTRY_KEYS)) {
+      const before = base[campus][section] || [], after = block[section] || [];
+      const afterKeys = new Set(after.map(keyOf));
+      for (const e of before) if (!afterKeys.has(keyOf(e))) why.push(`it removes or renames "${keyOf(e)}"`);
+      const beforeKeys = new Set(before.map(keyOf));
+      for (const e of after) {
+        if (!beforeKeys.has(keyOf(e))) added++;
+        for (const k of Object.keys(e)) if (!keys.includes(k)) why.push(`"${keyOf(e)}" has an unexpected field "${k}"`);
+        for (const v of Object.values(e)) {
+          if (typeof v === 'string' && v.length > 200) why.push(`"${keyOf(e)}" has text longer than 200 characters`);
+          if (typeof v === 'string' && /https?:|www\.|@|<|>/i.test(v)) why.push(`"${keyOf(e)}" contains a link, email or HTML`);
+        }
+      }
+    }
+  }
+  for (const campus of Object.keys(base)) if (!(campus in head)) why.push(`it removes the "${campus}" block`);
+  if (added > MAX_NEW_ENTRIES) why.push(`it adds ${added} entries (routine PRs add up to ${MAX_NEW_ENTRIES})`);
+  return why;
+}
+
+// Returns { kind, ok, why[] }
+async function classify(pr) {
+  const files = [];
+  for (let page = 1; ; page++) {
+    const batch = await api(`pulls/${pr.number}/files?per_page=100&page=${page}`);
+    files.push(...batch);
+    if (batch.length < 100) break;
+  }
+  const names = files.map((f) => f.filename);
+  const author = pr.user.login;
+  const headRepo = pr.head.repo?.full_name;
+  if (!headRepo) return { kind: 'unknown', ok: false, why: ['the source branch was deleted'] };
+
+  if (author === 'github-actions[bot]' && pr.head.ref === 'bot/update-contributors' && headRepo === REPO) {
+    const ok = names.length === 1 && names[0] === 'CONTRIBUTORS.md';
+    return { kind: 'contributors update', ok, why: ok ? [] : ['the contributors bot changed files other than CONTRIBUTORS.md'] };
+  }
+  if (author === OWNER) return { kind: 'maintainer', ok: false, why: ['it was opened by the maintainer'] };
+
+  const why = [];
+  for (const f of files) {
+    if (f.filename !== 'data/community.json') why.push(`it changes ${f.filename}`);
+    else if (f.status !== 'modified') why.push(`it ${f.status} data/community.json`);
+  }
+  if (!why.length) {
+    const [baseText, headText] = await Promise.all([
+      fileAt(REPO, 'data/community.json', pr.base.sha),
+      fileAt(headRepo, 'data/community.json', pr.head.sha),
+    ]);
+    why.push(...checkCommunity(baseText, headText));
+  }
+  return { kind: 'data', ok: why.length === 0, why: [...new Set(why)] };
+}
+
+// ---- Actions ---------------------------------------------------------------------------------
+const MARK = '<!-- pr-triage -->';
+async function say(pr, text) {
+  const comments = await api(`issues/${pr.number}/comments?per_page=100`);
+  const mine = comments.find((c) => c.user.login === 'github-actions[bot]' && c.body.includes(MARK));
+  const body = `${MARK}\n${text}`;
+  if (mine?.body === body) return;
+  if (mine) await post(`issues/comments/${mine.id}`, { body }, 'PATCH');
+  else await post(`issues/${pr.number}/comments`, { body });
+}
+async function setLabel(pr, add) {
+  const other = add === 'auto-merge' ? 'needs-owner' : 'auto-merge';
+  await post(`issues/${pr.number}/labels`, { labels: [add] });
+  await api(`issues/${pr.number}/labels/${other}`, { method: 'DELETE' }).catch(() => {});
+}
+
+async function label(number) {
+  const pr = await api(`pulls/${number}`);
+  const c = await classify(pr);
+  console.log(`#${number}: ${c.kind}, ${c.ok ? 'routine' : 'needs owner'} ${c.why.join('; ')}`);
+  if (c.ok) {
+    await setLabel(pr, 'auto-merge');
+    if (c.kind === 'data') await say(pr, `Thanks for contributing! 🎉 This is a routine data change, so it will be **merged automatically** as soon as both checks (*Code and data* and *Friendly language*) pass. If a check fails, click **Details** to see what to fix, then push again.`);
+  } else {
+    await setLabel(pr, 'needs-owner');
+    if (c.kind === 'maintainer') return;
+    await say(pr, `Thanks for contributing! 🎉 This change goes beyond routine data updates, so the maintainer (@${OWNER}) will review it personally.\n\nWhy: ${c.why.join('; ')}.\n\nTip: pull requests that only add or edit places, start points or building notes in \`data/community.json\` are merged automatically once the checks pass.`);
+    await post(`pulls/${number}/requested_reviewers`, { reviewers: [OWNER] }).catch(() => {});
+  }
+}
+
+async function merge(sha) {
+  const open = await api('pulls?state=open&per_page=100');
+  const pr = open.find((p) => p.head.sha === sha);
+  if (!pr) return console.log(`No open pull request has head ${sha}; nothing to do.`);
+  const c = await classify(pr);
+  if (!c.ok) return console.log(`#${pr.number} needs the owner: ${c.why.join('; ')}`);
+  // Both required checks must have passed on exactly this commit
+  const runs = (await api(`commits/${sha}/check-runs?per_page=100`)).check_runs;
+  for (const name of ['Code and data', 'Friendly language']) {
+    const latest = runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
+    if (latest?.conclusion !== 'success') return console.log(`#${pr.number}: "${name}" hasn't passed yet; waiting.`);
+  }
+  await post(`pulls/${pr.number}/reviews`, { commit_id: sha, event: 'APPROVE', body: `Routine ${c.kind}: all checks passed, approved automatically.` });
+  // sha pins the merge to the commit that was checked: a newer push makes it fail safely
+  try {
+    await post(`pulls/${pr.number}/merge`, { sha, merge_method: 'squash' }, 'PUT');
+  } catch (e) {
+    if ((await api(`pulls/${pr.number}`)).merged) return console.log(`#${pr.number} was already merged`);
+    throw e;
+  }
+  console.log(`Merged #${pr.number} (${c.kind})`);
+  if (pr.head.repo.full_name === REPO && pr.head.ref.startsWith('bot/')) await api(`git/refs/heads/${pr.head.ref}`, { method: 'DELETE' }).catch(() => {});
+  // Merges made by this token don't start other workflows, so start the deploy and the contributors update
+  for (const wf of ['pages.yml', 'contributors.yml']) await post(`actions/workflows/${wf}/dispatches`, { ref: pr.base.ref });
+}
+
+const [cmd, arg] = process.argv.slice(2);
+if (!cmd) { /* imported for testing */ }
+else if (cmd === 'label') await label(Number(arg));
+else if (cmd === 'merge') await merge(arg);
+else { console.error('usage: triage.mjs label <pr> | merge <sha>'); process.exit(2); }

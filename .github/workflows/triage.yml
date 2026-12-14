@@ -1,0 +1,60 @@
+name: Pull request triage
+
+# Routine pull requests (new or edited places in data/community.json, and the contributors
+# table update) are approved and merged automatically once every check passes.
+# Anything else is labelled "needs-owner" and the maintainer is asked to review it.
+#
+# Safety: these jobs run this repository's own copy of tools/triage.mjs from main.
+# They never check out or run code from the pull request; they only read its files as data.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+
+permissions:
+  contents: write        # merge routine pull requests
+  pull-requests: write   # label, comment, approve
+  issues: write          # labels
+  actions: write         # start the deploy after an automatic merge
+
+concurrency:
+  group: triage-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    if: github.event_name == 'pull_request_target' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # main's code, never the PR's
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/triage.mjs label "$PR"
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  merge:
+    # Only checks that ran for a pull request (the contributors bot merges its own update itself)
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}   # main's code, never the PR's
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/triage.mjs merge "$SHA"
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
