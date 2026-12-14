@@ -7,7 +7,7 @@ Everyone who has helped build UniMelb Campus Sim. Thank you! 🎉
 
 | | Contributor | Contributions | Pull requests | Direct commits | Reviewed & merged |
 |---|---|---:|---:|---:|---:|
-| <img src="https://github.com/Git-Ganesh123.png?size=48" width="32" height="32" alt=""> | [@Git-Ganesh123](https://github.com/Git-Ganesh123) (maintainer) | **3** | 0 | 0 | 3 |
+| <img src="https://github.com/Git-Ganesh123.png?size=48" width="32" height="32" alt=""> | [@Git-Ganesh123](https://github.com/Git-Ganesh123) (maintainer) | **6** | 2 | 0 | 4 |
 | <img src="https://github.com/rishav-raj-genx.png?size=48" width="32" height="32" alt=""> | [@rishav-raj-genx](https://github.com/rishav-raj-genx) | **1** | 1 | 0 | 0 |
 
 ### Helpers
@@ -15,6 +15,6 @@ Everyone who has helped build UniMelb Campus Sim. Thank you! 🎉
 | Helper | What it does | Commits or pull requests |
 |---|---|---:|
 | Claude | AI coding assistant, working for the maintainer | 19 |
-| dependabot | automatic updates | 2 |
+| dependabot | automatic updates | 3 |
 
 <sub>Counted from merged pull requests and commits on `main`.</sub>
