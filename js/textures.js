@@ -176,6 +176,40 @@ export function landmarkTexture(style) {
       x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(i * 16 + 9, 0, 2, H);
     }
     x.fillStyle = '#f3f1ec'; x.fillRect(0, 98, W, 28); x.fillRect(0, 210, W, 14);
+  } else if (style === 'modern') {
+    // 1950s modernist (Baillieu, Wilson Hall, Beaurepaire): ribbon glazing between pale stone spandrels
+    x.fillStyle = '#e7e0d1'; x.fillRect(0, 0, W, H); noise(x, W, H, 1500, 0.05);
+    for (let fy = 0; fy < 2; fy++) {
+      const oy = fy * 112;
+      glass(0, oy + 22, W, 66, '#557796');
+      x.fillStyle = '#3a4048';
+      for (let i = 0; i <= 16; i++) x.fillRect(i * 16 - 1, oy + 22, 3, 66); // thin mullions
+      x.fillRect(0, oy + 52, W, 2);
+      x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(0, oy + 88, W, 4);
+    }
+  } else if (style === 'concrete') {
+    // 1960s-70s concrete towers (Redmond Barry, Raymond Priestley, John Medley): deep fins and recessed windows
+    x.fillStyle = '#d3cfc6'; x.fillRect(0, 0, W, H); noise(x, W, H, 3500, 0.08);
+    for (let fy = 0; fy < 2; fy++) for (let i = 0; i < 4; i++) {
+      const ox = i * 64, oy = fy * 112;
+      x.fillStyle = '#9a968e'; x.fillRect(ox + 10, oy + 14, 44, 76);
+      glass(ox + 14, oy + 18, 36, 68, '#4b6582');
+      x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(ox + 14, oy + 18, 36, 6);
+      x.fillStyle = '#e1ddd5'; x.fillRect(ox, oy, 8, 112); // projecting fin
+      x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(ox + 8, oy, 3, 112);
+    }
+    x.fillStyle = '#e1ddd5'; x.fillRect(0, 98, W, 14); x.fillRect(0, 210, W, 14);
+  } else if (style === 'brownbrick') {
+    // interwar brown brick with steel-framed windows (Union House)
+    brick(x, 0, 0, W, H, '#8f5b43');
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 2; bx++) {
+      const ox = bx * 128, oy = fy * 112, wx = ox + 22, ww = 84, wy = oy + 24, wh = 62;
+      x.fillStyle = '#d9cdb8'; x.fillRect(wx - 5, wy + wh, ww + 10, 6);
+      glass(wx, wy, ww, wh, '#4e6680');
+      x.fillStyle = '#2f3237';
+      for (let k = 1; k < 4; k++) x.fillRect(wx + (ww / 4) * k - 1, wy, 2, wh);
+      x.fillRect(wx, wy + wh / 2, ww, 2);
+    }
   } else if (style === 'timber') {
     // Melbourne Connect / Student Pavilion: glazing behind warm timber-look battens
     glass(0, 0, W, H, '#6a8db2');

@@ -46,6 +46,7 @@ export class StreetLife {
     this.ends = new Map();
     for (const r of this.roads) for (const k of [r.a, r.b]) { let a = this.ends.get(k); if (!a) this.ends.set(k, (a = [])); a.push(r); }
     this.buildFurniture(world.data.furn || [], world.data.hedges || []);
+    this.buildCrossings(world.data.xings || []);
     this.buildLamps(mobile ? 1800 : 4000);
     this.buildCars(mobile ? 22 : 48);
   }
@@ -138,6 +139,34 @@ export class StreetLife {
       hm.castShadow = true;
       this.group.add(hm);
     }
+  }
+
+  // Pedestrian crossings: zebra stripes on local streets, twin white lines on main roads
+  buildCrossings(xings) {
+    const kept = [];
+    for (const c of xings) if (!kept.some((k) => Math.abs(k[0] - c[0]) < 5 && Math.abs(k[1] - c[1]) < 5)) kept.push(c);
+    const mats = [];
+    for (const [x, z, yaw, w] of kept) {
+      const fx = Math.sin(yaw), fz = Math.cos(yaw), ax = fz, az = -fx; // along road, across road
+      const half = w / 2 - 0.4;
+      if (w < 10) {
+        for (let t = -half + 0.3; t <= half - 0.2; t += 1.0) mats.push([x + ax * t, z + az * t, yaw, 0.5, 3.0]);
+      } else {
+        for (const o of [-1.4, 1.4]) mats.push([x + fx * o, z + fz * o, yaw, w - 1, 0.25, true]);
+      }
+    }
+    if (!mats.length) return;
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#f4f4f0', roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), mats.length);
+    const q = new THREE.Quaternion(), e = new THREE.Euler(), m = new THREE.Matrix4();
+    mats.forEach(([x, z, yaw, a, b, across], i) => {
+      // stripe: 'a' wide across the road, 'b' long along it (twin lines: a = road width, b thin)
+      q.setFromEuler(e.set(0, yaw, 0));
+      m.compose(new THREE.Vector3(x, 0.09, z), q, across ? new THREE.Vector3(a, 1, b) : new THREE.Vector3(a, 1, b));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
   }
 
   buildCars(count) {

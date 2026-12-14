@@ -39,7 +39,10 @@ def main(infra, data_dir):
             except Exception:
                 pass
         btree = STRtree(bpolys)
-        furn, hedges = [], []
+        furn, hedges, xings = [], [], []
+        VEH = {'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street', 'service'}
+        vroads = [(LineString(list(zip(r['p'][0::2], r['p'][1::2]))), r['w']) for r in d['roads'] if r['c'] in VEH and len(r['p']) >= 4]
+        vtree = STRtree([v[0] for v in vroads])
 
         def yaw_facing_path(pt):
             near = ltree.query(pt.buffer(15))
@@ -54,10 +57,25 @@ def main(infra, data_dir):
             return math.atan2(dx, dz)
 
         for c, g in zip(cls, geo):
-            if c not in TYPES and c != 'hedge':
+            if c not in TYPES and c not in ('hedge', 'crossing'):
                 continue
             shp = wkb.loads(g)
             if not (bb[0] <= shp.bounds[0] <= bb[2] and bb[1] <= shp.bounds[1] <= bb[3]):
+                continue
+            if c == 'crossing':
+                if shp.geom_type != 'Point':
+                    continue
+                x, z = P(shp.x, shp.y)
+                pt = Point(x, z)
+                near = vtree.query(pt.buffer(3))
+                if not len(near):
+                    continue
+                ln, w = min((vroads[int(i)] for i in near), key=lambda v: v[0].distance(pt))
+                if ln.distance(pt) > 3 or w < 5:
+                    continue
+                s_ = ln.project(pt); a = ln.interpolate(max(0, s_ - 1)); b2 = ln.interpolate(min(ln.length, s_ + 1))
+                q = ln.interpolate(s_)
+                xings.append([round(q.x, 1), round(q.y, 1), round(math.atan2(b2.x - a.x, b2.y - a.y), 3), w])
                 continue
             if c == 'hedge':
                 if shp.geom_type == 'LineString':
@@ -124,9 +142,10 @@ def main(infra, data_dir):
         d['trees'] = d['trees'] + new_trees
         d['furn'] = furn
         d['hedges'] = hedges
+        d['xings'] = xings
         json.dump(d, open(path, 'w'), separators=(',', ':'))
         from collections import Counter
-        print(camp, Counter(f[0] for f in furn), 'hedges', len(hedges), 'plaza spots', added)
+        print(camp, Counter(f[0] for f in furn), 'hedges', len(hedges), 'plaza spots', added, 'crossings', len(xings))
 
 
 if __name__ == '__main__':
