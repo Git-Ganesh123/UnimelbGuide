@@ -76,6 +76,16 @@ When you walk up to a building, the card at the top left shows its name and deta
 
 `match` is the start of the building's name as the sim shows it. Walk up to it in the sim to check the exact name. The checker tells you if nothing matches.
 
+## What gets merged automatically
+
+A pull request that only adds or edits entries in `data/community.json` is merged on its own once both checks pass, as long as every name and note is:
+
+- **plain text**: letters (accents are fine), numbers and everyday punctuation. Other alphabets, emoji and hidden characters go to the maintainer.
+- **free of links, emails and HTML**, including short links like `bit.ly/...`.
+- **about the place, not a person**: no names of who lives somewhere, phone numbers, addresses or social media handles. Words like these send the pull request to the maintainer to read first.
+
+Everything else still works. It just waits for a person to review it.
+
 ## Check your change
 
 ```bash
