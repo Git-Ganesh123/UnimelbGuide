@@ -45,6 +45,7 @@ export class StreetLife {
     }).filter((r) => r.len > 8);
     this.ends = new Map();
     for (const r of this.roads) for (const k of [r.a, r.b]) { let a = this.ends.get(k); if (!a) this.ends.set(k, (a = [])); a.push(r); }
+    this.buildFurniture(world.data.furn || [], world.data.hedges || []);
     this.buildLamps(mobile ? 1800 : 4000);
     this.buildCars(mobile ? 22 : 48);
   }
@@ -88,6 +89,55 @@ export class StreetLife {
     mesh.castShadow = true;
     this.group.add(mesh);
     this.lamps = mesh;
+  }
+
+  // Real mapped benches, bins, bike racks, fountains etc. (see tools/add_furniture.py)
+  buildFurniture(furn, hedges) {
+    const C = { timber: '#b07a4a', metal: '#4b5563', steel: '#c4c9cf', green: '#2f6b3a', bush: '#4f8f3a', bush2: '#65a64a', concrete: '#c9c4ba', red: '#d62828', navy: '#0b1f4d', water: '#5aa9e6' };
+    const box = (w, h, d, x, y, z, c, ry = 0) => [new THREE.BoxGeometry(w, h, d), T(x, y, z, ry), c];
+    const cyl = (r0, r1, h, x, y, z, c, seg = 12) => [new THREE.CylinderGeometry(r0, r1, h, seg), T(x, y, z), c];
+    const sph = (r, x, y, z, c, sy = 1) => [new THREE.SphereGeometry(r, 10, 8).scale(1, sy, 1), T(x, y, z), c];
+    const MODELS = {
+      b: [box(1.8, 0.06, 0.45, 0, 0.45, 0, C.timber), box(1.8, 0.32, 0.05, 0, 0.72, -0.22, C.timber), box(0.06, 0.45, 0.42, -0.8, 0.22, 0, C.metal), box(0.06, 0.45, 0.42, 0.8, 0.22, 0, C.metal), box(0.06, 0.4, 0.05, -0.8, 0.7, -0.24, C.metal), box(0.06, 0.4, 0.05, 0.8, 0.7, -0.24, C.metal)],
+      w: [cyl(0.27, 0.25, 0.9, 0, 0.45, 0, C.green), cyl(0.3, 0.3, 0.06, 0, 0.92, 0, '#1f2937')],
+      k: [-0.6, 0, 0.6].flatMap((x) => [box(0.05, 0.8, 0.05, x, 0.4, -0.35, C.steel), box(0.05, 0.8, 0.05, x, 0.4, 0.35, C.steel), box(0.05, 0.05, 0.75, x, 0.8, 0, C.steel)]),
+      f: [cyl(0.09, 0.12, 0.95, 0, 0.47, 0, C.steel), cyl(0.2, 0.12, 0.12, 0, 0.98, 0, C.steel)],
+      o: [cyl(0.1, 0.11, 0.9, 0, 0.45, 0, '#374151'), sph(0.1, 0, 0.9, 0, '#374151', 0.6)],
+      a: [box(0.9, 0.5, 0.9, 0, 0.25, 0, C.concrete), [new THREE.TorusKnotGeometry(0.55, 0.16, 48, 8), T(0, 1.4, 0), '#e4572e']],
+      i: [box(0.08, 1.2, 0.08, -0.45, 0.6, 0, C.metal), box(0.08, 1.2, 0.08, 0.45, 0.6, 0, C.metal), box(1.1, 1.0, 0.08, 0, 1.6, 0, C.navy), box(0.95, 0.8, 0.09, 0, 1.6, 0, '#e8eef9')],
+      p: [box(0.12, 0.7, 0.12, 0, 0.35, 0, C.red), box(0.45, 0.55, 0.38, 0, 0.95, 0, C.red), box(0.3, 0.04, 0.02, 0, 1.05, 0.2, '#111827')],
+      v: [box(1.0, 1.85, 0.8, 0, 0.93, 0, '#1d4ed8'), box(0.7, 1.1, 0.02, -0.08, 1.1, 0.41, '#bfe3ff')],
+      F: [cyl(2.0, 2.1, 0.5, 0, 0.25, 0, C.concrete, 28), cyl(1.8, 1.8, 0.04, 0, 0.45, 0, C.water, 28), cyl(0.25, 0.35, 1.1, 0, 0.7, 0, C.concrete)],
+      P: [box(3.0, 0.55, 1.4, 0, 0.27, 0, C.concrete), box(2.8, 0.04, 1.2, 0, 0.56, 0, '#5b4433'), sph(0.5, -0.9, 0.85, 0, C.bush, 0.8), sph(0.6, 0.1, 0.9, 0.05, C.bush2, 0.8), sph(0.45, 0.95, 0.82, -0.05, C.bush, 0.8)],
+      g: [[new THREE.TorusGeometry(1.5, 0.22, 6, 24).rotateX(Math.PI / 2), T(0, 0.45, 0), C.timber], [new THREE.CylinderGeometry(1.75, 1.75, 0.03, 24), T(0, 0.02, 0), '#3f3a34']],
+    };
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.05 });
+    const byType = {};
+    for (const f of furn) (byType[f[0]] ||= []).push(f);
+    this.furniture = [];
+    for (const k in byType) {
+      if (!MODELS[k]) continue;
+      const list = byType[k];
+      const mesh = new THREE.InstancedMesh(merge(MODELS[k]), mat, list.length);
+      list.forEach((f, i) => mesh.setMatrixAt(i, T(f[1], 0, f[2], f[3] || 0)));
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.furniture.push(mesh);
+    }
+    // hedges: green boxes along each mapped hedge line
+    const segs = [];
+    for (const h of hedges) for (let i = 2; i < h.length; i += 2) segs.push([h[i - 2], h[i - 1], h[i], h[i + 1]]);
+    if (segs.length) {
+      const hm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: '#3f7f35', roughness: 1 }), segs.length);
+      const q = new THREE.Quaternion(), e = new THREE.Euler();
+      segs.forEach(([ax, az, bx, bz], i) => {
+        const l = Math.hypot(bx - ax, bz - az);
+        q.setFromEuler(e.set(0, Math.atan2(bx - ax, bz - az), 0));
+        hm.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, 0, (az + bz) / 2), q, new THREE.Vector3(0.8, 1.1, l + 0.4)));
+      });
+      hm.castShadow = true;
+      this.group.add(hm);
+    }
   }
 
   buildCars(count) {
