@@ -94,6 +94,20 @@
 
   <canvas id="minimap" width="200" height="200" aria-label="Minimap"></canvas>
 
+  <div id="moveHint" class="movehint" hidden aria-live="polite">
+    <div class="keys" aria-hidden="true">
+      <span class="kc k-w">W</span>
+      <span class="kc k-a">A</span><span class="kc k-s">S</span><span class="kc k-d">D</span>
+    </div>
+    <div class="or" aria-hidden="true">or</div>
+    <div class="keys" aria-hidden="true">
+      <span class="kc k-w">&uarr;</span>
+      <span class="kc k-a">&larr;</span><span class="kc k-s">&darr;</span><span class="kc k-d">&rarr;</span>
+    </div>
+    <p class="mh-txt mh-desk">Use <b>WASD</b> or the <b>arrow keys</b> to walk</p>
+    <p class="mh-txt mh-touch">Drag the <b>joystick</b> to walk</p>
+  </div>
+
   <div id="hint" class="hint">
     <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>V</b> view · <b>M</b> map · <b>N</b> nearby
   </div>

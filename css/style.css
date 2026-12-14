@@ -162,3 +162,23 @@ body.touch .buttons button span { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* first-move prompt */
+.movehint { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 4px 14px; padding: 14px 20px 12px; border-radius: 18px; background: rgba(11,31,77,.82); color: #e6ecfb; pointer-events: none; box-shadow: 0 10px 30px rgba(11,31,77,.25); transition: opacity .6s, transform .6s; animation: mhIn .5s ease-out; }
+.movehint.fade { opacity: 0; transform: translate(-50%, 10px); }
+.movehint .keys { display: grid; grid-template-columns: repeat(3, 30px); grid-template-rows: 30px 30px; gap: 4px; }
+.movehint .kc { display: grid; place-items: center; border-radius: 7px; background: #fff; color: #0b1f4d; font: 800 13px Archivo, Arial, sans-serif; box-shadow: 0 3px 0 #9fb0d6; animation: kcPulse 2.4s infinite; }
+.movehint .k-w { grid-column: 2; grid-row: 1; }
+.movehint .k-a { grid-column: 1; grid-row: 2; animation-delay: .6s; }
+.movehint .k-s { grid-column: 2; grid-row: 2; animation-delay: 1.2s; }
+.movehint .k-d { grid-column: 3; grid-row: 2; animation-delay: 1.8s; }
+.movehint .or { font-size: 12px; opacity: .75; }
+.movehint .mh-txt { grid-column: 1 / -1; margin: 6px 0 0; text-align: center; font-size: 13.5px; }
+.movehint .mh-txt b { color: #fff; }
+.movehint .mh-touch { display: none; }
+body.touch .movehint { bottom: 180px; grid-template-columns: auto; }
+body.touch .movehint .keys, body.touch .movehint .or, body.touch .movehint .mh-desk { display: none; }
+body.touch .movehint .mh-touch { display: block; margin: 0; }
+@keyframes kcPulse { 0%, 70%, 100% { transform: none; box-shadow: 0 3px 0 #9fb0d6; } 80% { transform: translateY(2px); box-shadow: 0 1px 0 #9fb0d6; background: #ffd9d1; } }
+@keyframes mhIn { from { opacity: 0; transform: translate(-50%, 12px); } }
+@media (prefers-reduced-motion: reduce) { .movehint, .movehint .kc { animation: none; } }

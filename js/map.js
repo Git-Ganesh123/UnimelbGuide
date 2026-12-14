@@ -83,7 +83,7 @@ export class CampusMap {
   w2m(x, z) { return [(x - this.x0) * this.S, (z - this.z0) * this.S]; }
   m2w(mx, mz) { return [mx / this.S + this.x0, mz / this.S + this.z0]; }
 
-  drawMini(ctx, px, pz, heading, waypoint, pois, filter) {
+  drawMini(ctx, px, pz, heading, waypoint, pois, filter, route) {
     const W = ctx.canvas.width, H = ctx.canvas.height;
     const zoom = W / (260 * this.S); // ~260 m across
     ctx.save();
@@ -101,6 +101,14 @@ export class CampusMap {
       ctx.fillStyle = (POI_CATS[p.c] || {}).color || '#333';
       ctx.beginPath(); ctx.arc(qx, qz, 3.2 / zoom, 0, 7); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2 / zoom; ctx.stroke();
+    }
+    if (route) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const [w, col] of [[7, '#ffffff'], [4, '#2563eb']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w / zoom; ctx.beginPath();
+        for (let i = 0; i < route.length; i += 2) { const [qx, qz] = this.w2m(route[i], route[i + 1]); i ? ctx.lineTo(qx, qz) : ctx.moveTo(qx, qz); }
+        ctx.stroke();
+      }
     }
     if (waypoint) {
       const [wx, wz] = this.w2m(waypoint.x, waypoint.z);
