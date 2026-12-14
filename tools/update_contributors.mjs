@@ -53,6 +53,7 @@ const prs = (await all(`pulls?state=closed&base=${branch}`)).filter((p) => p.mer
 const prCommits = new Set();
 for (const p of prs) {
   for (const c of await all(`pulls/${p.number}/commits`)) prCommits.add(c.sha);
+  if (p.merge_commit_sha) prCommits.add(p.merge_commit_sha); // a squash merge's commit belongs to the PR, not a direct commit
   const author = p.user?.login;
   // This table's own update PRs don't count for anyone (otherwise merging one would change the table again)
   if (author === 'github-actions[bot]' || p.head?.ref === 'bot/update-contributors') continue;
