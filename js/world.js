@@ -136,6 +136,9 @@ const LANDMARKS = [
   [/^(Old Physics|Chemistry Building|Grainger Museum|Old Geology|Old Metallurgy|Old Engineering|Medical Building|Babel)/i, 'heritage'],
   [/^Arts West/i, 'fins'],
   [/^(Melbourne Connect|Student Pavilion)/i, 'timber'],
+  [/^(Baillieu Library|Wilson Hall|Beaurepaire)/i, 'modern'],
+  [/^(Redmond Barry|Raymond Priestley|John Medley|Doug McDonell)/i, 'concrete'],
+  [/^(Building 130|Union House)$/i, 'brownbrick'],
 ];
 const WHITE = new THREE.Color(0.97, 0.97, 0.97);
 // In-person wall colours for well-known buildings (name prefix -> colour)
