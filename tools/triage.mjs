@@ -42,6 +42,9 @@ const ENTRY_KEYS = {
   buildingNotes: ['match', 'note'],
 };
 const keyOf = (e) => e.name ?? e.match;
+// Not swearing, but not something to publish without a person reading it first: insults,
+// drugs, violence and people's private details
+const REVIEW_WORDS = /\b(hate[sd]?|kill(s|ed|ing)?|die[sd]?|dead|los(er|ers)|idiots?|stupid|dumb|ugly|suck(s|ed)?|trash|scam(s|mer)?|drugs?|weed|vap(e|es|ing)|cheat(ing)?|lives here|house of|home of|room \d+ is|phone|number|address|snapchat|insta(gram)?|discord|whatsapp|telegram)\b/i;
 
 export function checkCommunity(baseText, headText) {
   const why = [];
@@ -66,7 +69,12 @@ export function checkCommunity(baseText, headText) {
         for (const k of Object.keys(e)) if (!keys.includes(k)) why.push(`"${keyOf(e)}" has an unexpected field "${k}"`);
         for (const v of Object.values(e)) {
           if (typeof v === 'string' && v.length > 200) why.push(`"${keyOf(e)}" has text longer than 200 characters`);
-          if (typeof v === 'string' && /https?:|www\.|@|<|>/i.test(v)) why.push(`"${keyOf(e)}" contains a link, email or HTML`);
+          if (typeof v === 'string' && /https?:|www\.|@|<|>|\b(javascript|data|vbscript|file|mailto|tel)\s*:|\b[a-z0-9-]+\.(com|net|org|io|au|xyz|ly|gg|me|co|app|link|site|tk|ru)\b/i.test(v)) why.push(`"${keyOf(e)}" contains a link, email or HTML`);
+          // plain text only: Latin letters (accents are fine), numbers, everyday punctuation.
+          // Other scripts and invisible or right-to-left characters can hide words from the
+          // language check, so a person looks at those.
+          if (typeof v === 'string' && !/^[\p{Script=Latin}\p{N} .,'’&()\-\/:;!?#+%"]*$/u.test(v)) why.push(`"${keyOf(e)}" has characters outside plain text (other alphabets, emoji or hidden characters)`);
+          if (typeof v === 'string' && REVIEW_WORDS.test(v)) why.push(`"${keyOf(e)}" mentions something a person should check (${v.match(REVIEW_WORDS)[0]})`);
         }
       }
     }
@@ -150,7 +158,8 @@ async function merge(sha) {
   // Both required checks must have passed on exactly this commit
   const runs = (await api(`commits/${sha}/check-runs?per_page=100`)).check_runs;
   for (const name of ['Code and data', 'Friendly language']) {
-    const latest = runs.filter((r) => r.name === name).sort((a, b) => b.id - a.id)[0];
+    // only GitHub Actions' own runs of this repo's workflows count
+    const latest = runs.filter((r) => r.name === name && r.app?.slug === 'github-actions').sort((a, b) => b.id - a.id)[0];
     if (latest?.conclusion !== 'success') return console.log(`#${pr.number}: "${name}" hasn't passed yet; waiting.`);
   }
   await post(`pulls/${pr.number}/reviews`, { commit_id: sha, event: 'APPROVE', body: `Routine ${c.kind}: all checks passed, approved automatically.` });
