@@ -8,7 +8,7 @@ A browser-based 3D walking simulator of the **Parkville** and **Southbank** camp
 Pick a building, a residence or the tram stop you'll arrive at, hit **Start sim**, and explore.
 No install, no login.
 
-[**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
+[**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
 
 ![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
 
@@ -92,6 +92,7 @@ This is built to be a **student-run open source project**: new students explore 
 - **No coding needed:** add a cafe, study spot, start point or building note in [`data/community.json`](data/community.json). The guide is [docs/EDITING_DATA.md](docs/EDITING_DATA.md).
 - **Code:** plain JavaScript and three.js with no build step. Clone, run a static server, refresh.
 - Start with a [good first issue](https://github.com/Git-Ganesh123/UnimelbGuide/labels/good%20first%20issue), then read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Every merged pull request puts you in [CONTRIBUTORS.md](CONTRIBUTORS.md), which updates itself.
 - Every pull request is checked automatically by `node tools/validate.mjs`.
 
 ## Run it locally
