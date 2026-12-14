@@ -24,23 +24,23 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Last safety check before going live
         run: node tools/validate.mjs && node tools/content_check.mjs
       - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: .
       # GitHub's Pages service sometimes has short hiccups ("Fetching artifact metadata
       # failed"). Try once, wait, and try again, so a merge doesn't need a manual rerun.
       - id: deploy1
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         continue-on-error: true
       - name: Wait before retrying
         if: steps.deploy1.outcome == 'failure'
         run: sleep 60
       - id: deploy2
         if: steps.deploy1.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
