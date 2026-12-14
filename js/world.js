@@ -1,7 +1,8 @@
 // Builds the 3D campus from the compact JSON data and answers spatial queries
 // (collision, nearest building, camera occlusion).
 import * as THREE from 'three';
-import { StreetLife } from './street.js';
+import { buildRoadMarkings } from './markings.js';
+import { StreetLife, merge, T as TM } from './street.js';
 import { buildSports, buildClockTower } from './landmarks.js';
 import { signTexture, posterTexture, facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
 
@@ -297,7 +298,8 @@ export class World {
     const rt = roadTexture();
     const roadMat = {
       road: new THREE.MeshStandardMaterial({ color: '#5a5e64', map: rt, roughness: 0.92 }),
-      service: new THREE.MeshStandardMaterial({ color: '#6c7076', map: groundTexture('asphalt'), roughness: 0.92 }),
+      // service lanes and laneways: Melbourne bluestone
+      service: new THREE.MeshStandardMaterial({ color: '#6a717c', map: groundTexture('bluestone'), roughness: 0.95 }),
       foot: new THREE.MeshStandardMaterial({ color: '#e7dfd1', map: groundTexture('pavers'), roughness: 0.95 }),
       plaza: new THREE.MeshStandardMaterial({ color: '#e3d9c6', map: groundTexture('pavers'), roughness: 0.95 }),
       path: new THREE.MeshStandardMaterial({ color: '#d6c49c', map: groundTexture('asphalt'), roughness: 1 }),
@@ -310,6 +312,9 @@ export class World {
       m.renderOrder = 2;
       this.group.add(m);
     }
+    // lane lines, centre lines, stop and give-way lines
+    this.markings = buildRoadMarkings(d);
+    this.group.add(this.markings);
     // rails
     const railAcc = new Acc();
     this.tramLines = [];
@@ -510,36 +515,83 @@ export class World {
         pts.push(x, z); want--; budget--;
       }
     }
-    const n = pts.length / 2;
-    const trunkG = new THREE.CylinderGeometry(0.16, 0.26, 3, 6).translate(0, 1.5, 0);
-    const crownG = new THREE.IcosahedronGeometry(2.4, 0).translate(0, 4.6, 0);
-    const crown2 = new THREE.IcosahedronGeometry(1.7, 0).translate(0.9, 5.6, 0.4);
-    const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: '#6b4f3a', roughness: 1 }), n);
-    const crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true }), n);
-    const crowns2 = new THREE.InstancedMesh(crown2, crowns.material, n);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-    const greens = ['#4f9a3c', '#5ea844', '#3f8a3a', '#6fae4a', '#7bb04f', '#4c8f45', '#8bb85a'];
-    const c = new THREE.Color();
+    // ---- tidy: no trees on roads or inside walls ----
+    const roadIdx = this.roadIndex();
+    const kept = [];
+    let moved = 0, dropped = 0;
+    for (let i = 0; i < pts.length; i += 2) {
+      let x = pts[i], z = pts[i + 1];
+      const hit = roadIdx.nearest(x, z);
+      if (hit && hit.d < hit.w / 2 + 0.8) {
+        // a street tree mapped on the carriageway: move it to the kerb on its side of the road
+        const off = hit.w / 2 + 1.3;
+        x = hit.px + hit.nx * off; z = hit.pz + hit.nz * off;
+        const again = roadIdx.nearest(x, z);
+        if (again && again.d < again.w / 2 + 0.8) { dropped++; continue; }
+        moved++;
+      }
+      if (this.insideBuilding(x, z) || this.hitsBuilding(x, z, 1.6)) { dropped++; continue; }
+      kept.push(x, z);
+    }
+    this.treeStats = { moved, dropped };
+    const n = kept.length / 2;
+
+    // ---- four kinds of tree, mixed by a seeded random so the layout is stable ----
+    // elm (broad, two-lobed crown), round (plane / gum), poplar (tall and narrow), conifer
+    const mk = () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, flatShading: true });
+    const leafMat = mk();
+    const KINDS = [
+      { w: 0.42, trunk: [0.18, 0.3, 3.2], crowns: [[2.6, 0, 5.0, 0, 1, 0.8], [2.0, 1.2, 5.9, 0.5, 1, 0.8], [1.8, -1.1, 5.6, -0.6, 1, 0.8]] },
+      { w: 0.3, trunk: [0.15, 0.24, 2.8], crowns: [[2.3, 0, 4.4, 0, 1, 1], [1.6, 0.8, 5.4, 0.3, 1, 1]] },
+      { w: 0.14, trunk: [0.12, 0.2, 2.4], crowns: [[1.3, 0, 5.2, 0, 3.0, 1]] },
+      { w: 0.14, cone: true, trunk: [0.12, 0.2, 1.6], crowns: [[2.2, 0, 3.6, 0, 2.6], [1.7, 0, 5.4, 0, 2.2], [1.1, 0, 7.0, 0, 1.8]] },
+    ];
+    const pick = (v) => { let a = 0; for (let k = 0; k < KINDS.length; k++) { a += KINDS[k].w; if (v < a) return k; } return 0; };
     const rr = rng(5);
+    const per = KINDS.map(() => []);
     for (let i = 0; i < n; i++) {
-      const x = pts[i * 2], z = pts[i * 2 + 1];
-      const sc = 0.75 + rr() * 0.6;
-      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rr() * 6.28);
-      s.set(sc, sc * (0.9 + rr() * 0.3), sc);
-      p.set(x, 0, z);
-      m.compose(p, q, s);
-      trunks.setMatrixAt(i, m); crowns.setMatrixAt(i, m); crowns2.setMatrixAt(i, m);
-      c.set(greens[(rr() * greens.length) | 0]);
-      crowns.setColorAt(i, c);
-      c.offsetHSL(0, 0, 0.04);
-      crowns2.setColorAt(i, c);
-      this.treeCircles.push([x, z, 0.3 * sc]);
+      const x = kept[i * 2], z = kept[i * 2 + 1];
+      const kind = pick(rr());
+      // sizes vary a lot: young street trees to big old elms
+      const sc = 0.55 + rr() * rr() * 1.1 + rr() * 0.25;
+      const tall = 0.85 + rr() * 0.4;
+      per[kind].push([x, z, sc, tall, rr() * 6.28, rr()]);
+      this.treeCircles.push([x, z, 0.32 * sc]);
       const k = this.cellKey(Math.floor(x / CELL), Math.floor(z / CELL));
       let a = this.grid.get(k);
       if (!a) this.grid.set(k, (a = []));
       a.push(-1 - (this.treeCircles.length - 1));
     }
-    for (const im of [trunks, crowns, crowns2]) {
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#6b4f3a', roughness: 1 });
+    const greens = ['#4f9a3c', '#5ea844', '#3f8a3a', '#6fae4a', '#7bb04f', '#4c8f45', '#8bb85a', '#5d8f3e'];
+    const darkGreens = ['#2f6b3a', '#3a7344', '#2c5f35', '#356b3f'];
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
+    const c = new THREE.Color();
+    const meshes = [];
+    KINDS.forEach((K, ki) => {
+      const list = per[ki];
+      if (!list.length) return;
+      const [r0, r1, th] = K.trunk;
+      const tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(r0, r1, th, 6).translate(0, th / 2, 0), trunkMat, list.length);
+      const cms = K.crowns.map(([r, ox, oy, oz, sy = 1, sxz = 1]) => {
+        const g = K.cone ? new THREE.ConeGeometry(r, sy, 7) : new THREE.IcosahedronGeometry(r, 1);
+        if (!K.cone) g.scale(sxz, sy, sxz);
+        g.translate(ox, oy, oz);
+        return new THREE.InstancedMesh(g, leafMat, list.length);
+      });
+      list.forEach(([x, z, sc, tall, rot, tone], i) => {
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
+        sv.set(sc, sc * tall, sc);
+        pv.set(x, 0, z);
+        m.compose(pv, q, sv);
+        tm.setMatrixAt(i, m);
+        const pal = K.cone ? darkGreens : greens;
+        c.set(pal[(tone * pal.length) | 0]);
+        cms.forEach((cm, j) => { cm.setMatrixAt(i, m); cm.setColorAt(i, j ? c.clone().offsetHSL(0, 0, 0.035 * j) : c); });
+      });
+      meshes.push(tm, ...cms);
+    });
+    for (const im of meshes) {
       im.castShadow = true; im.receiveShadow = true;
       im.instanceMatrix.needsUpdate = true;
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -549,12 +601,67 @@ export class World {
     this.treeCount = n;
   }
 
+  // Spatial index of the carriageways (not footpaths): nearest(x, z) gives the closest
+  // point on a road centreline, its width, and the unit normal pointing towards (x, z)
+  roadIndex() {
+    if (this._roadIdx) return this._roadIdx;
+    const CARS = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street', 'service']);
+    const grid = new Map(), C = 24;
+    const segs = [];
+    for (const r of this.data.roads) {
+      if (!CARS.has(r.c)) continue;
+      const w = r.w || 6;
+      for (let i = 2; i < r.p.length; i += 2) {
+        const sgi = segs.push([r.p[i - 2], r.p[i - 1], r.p[i], r.p[i + 1], w]) - 1;
+        const x0 = Math.min(r.p[i - 2], r.p[i]) - w, x1 = Math.max(r.p[i - 2], r.p[i]) + w;
+        const z0 = Math.min(r.p[i - 1], r.p[i + 1]) - w, z1 = Math.max(r.p[i - 1], r.p[i + 1]) + w;
+        for (let gx = Math.floor(x0 / C); gx <= Math.floor(x1 / C); gx++) for (let gz = Math.floor(z0 / C); gz <= Math.floor(z1 / C); gz++) {
+          const k = gx + ',' + gz; let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(sgi);
+        }
+      }
+    }
+    const nearest = (x, z) => {
+      let best = null;
+      for (const i of grid.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) {
+        const [ax, az, bx, bz, w] = segs[i];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+        // compare by how far inside the road edge the point is
+        if (!best || d - w / 2 < best.d - best.w / 2) {
+          let nx = x - px, nz = z - pz;
+          if (d < 0.05) { const l = Math.sqrt(l2); nx = dz / l; nz = -dx / l; } else { nx /= d; nz /= d; }
+          best = { d, w, px, pz, nx, nz };
+        }
+      }
+      return best;
+    };
+    return (this._roadIdx = { nearest });
+  }
+
+  // Where to stand a place's marker: out on the footpath in front of the building, never
+  // inside or against a wall (shops are mapped at a point inside their building)
+  markerSpot(p) {
+    if (p._m) return p._m;
+    let x = p.x, z = p.z;
+    if (this.insideBuilding(x, z)) {
+      const w = this.nearestWall(x, z, 40);
+      if (w) { x = w.x - w.nx * 2.4; z = w.z - w.nz * 2.4; }
+    } else {
+      const w = this.nearestWall(x, z, 2.4);
+      if (w) { x = w.x + w.nx * 2.4; z = w.z + w.nz * 2.4; }
+    }
+    if (this.insideBuilding(x, z)) { x = p.x; z = p.z; }
+    return (p._m = { x, z });
+  }
+
   buildPOIs() {
     const mats = {};
     for (const p of this.data.pois) {
       const m = (mats[p.c] ||= new THREE.SpriteMaterial({ map: poiIconTexture(p.c), depthWrite: false }));
       const s = new THREE.Sprite(m);
-      s.position.set(p.x, 3.6, p.z);
+      const at = this.markerSpot(p);
+      s.position.set(at.x, 3.6, at.z);
       s.scale.set(1.7, 1.7, 1);
       s.userData = { poi: p, baseY: 3.6 + Math.random() * 0.3, ph: Math.random() * 6 };
       s.renderOrder = 10;
@@ -565,7 +672,7 @@ export class World {
     const poleG = new THREE.CylinderGeometry(0.035, 0.035, 2.8, 5).translate(0, 1.4, 0);
     const poles = new THREE.InstancedMesh(poleG, new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.6 }), this.data.pois.length);
     const mm = new THREE.Matrix4();
-    this.data.pois.forEach((p, i) => { mm.makeTranslation(p.x, 0, p.z); poles.setMatrixAt(i, mm); });
+    this.data.pois.forEach((p, i) => { const at = this.markerSpot(p); mm.makeTranslation(at.x, 0, at.z); poles.setMatrixAt(i, mm); });
     poles.instanceMatrix.needsUpdate = true;
     poles.computeBoundingSphere();
     this.group.add(poles);
@@ -602,17 +709,72 @@ export class World {
       sign.position.set(0, 3.0, 0.07);
       g.add(sign);
       if (s.t === 'tram') {
-        const roof = new THREE.Mesh(shelterG, roofM); roof.position.set(1.9, 2.5, 0); roof.castShadow = true; g.add(roof);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.0, 0.05), glassM); back.position.set(1.9, 1.45, -0.65); g.add(back);
-        const p2 = new THREE.Mesh(poleG, poleM); p2.scale.y = 0.74; p2.position.set(3.45, 0, -0.6); g.add(p2);
-        const p3 = new THREE.Mesh(poleG, poleM); p3.scale.y = 0.74; p3.position.set(0.35, 0, -0.6); g.add(p3);
-        const bench = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.4), new THREE.MeshStandardMaterial({ color: '#8b6b4a' }));
-        bench.position.set(1.9, 0.48, -0.4); g.add(bench);
+        const plat = this.tramPlatform(s);
+        if (plat) {
+          // flag pole stands at the front of the platform
+          g.position.set(plat.flag[0], 0.28, plat.flag[1]);
+          g.rotation.y = plat.ry;
+          this.group.add(g);
+          continue;
+        }
       }
       g.position.set(s.tx, 0, s.tz);
       g.rotation.y = (s.yaw || 0) + Math.PI / 2;
       this.group.add(g);
     }
+  }
+
+  // Level-access tram platform like the Swanston Street "superstops": raised slab beside the
+  // track with a yellow tactile edge, railings on the road side, a shelter with a bench and a
+  // passenger information screen, and ramps at both ends. Merged into one mesh per stop.
+  tramPlatform(s) {
+    let best = null;
+    for (const r of this.data.rails) {
+      if (r.c !== 'tram') continue;
+      const p = r.p;
+      for (let i = 2; i < p.length; i += 2) {
+        const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az, l2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((s.tx - ax) * dx + (s.tz - az) * dz) / l2));
+        const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(s.tx - px, s.tz - pz);
+        if (!best || d < best.d) { const l = Math.sqrt(l2); best = { d, px, pz, tx: dx / l, tz: dz / l }; }
+      }
+    }
+    if (!best || best.d > 14) return null;
+    const ry = Math.atan2(best.tx, best.tz);
+    // local +x is (tz, -tx); flip so +x points away from the track, towards the stop
+    const side = (s.tx - best.px) * best.tz - (s.tz - best.pz) * best.tx >= 0 ? 1 : -1;
+    const cx = best.px + best.tz * side * 2.75, cz = best.pz - best.tx * side * 2.75;
+    const M = (x, y, z) => TM(cx + best.tz * side * x + best.tx * z, y, cz - best.tx * side * x + best.tz * z, ry);
+    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    const L = 26, parts = [], glass = [];
+    parts.push([box(2.8, 0.28, L), M(0, 0.14, 0), '#c9c4ba']);
+    parts.push([box(0.5, 0.02, L), M(-1.12, 0.29, 0), '#f2c230']);
+    parts.push([box(0.06, 0.02, L), M(-1.39, 0.29, 0), '#f4f1e8']);
+    for (const e of [-1, 1]) parts.push([box(2.8, 0.14, 3), M(0, 0.07, e * (L / 2 + 1.5)), '#bdb8ad']);
+    for (let z = -L / 2 + 0.5; z <= L / 2 - 0.4; z += 2.5) parts.push([box(0.06, 1.0, 0.06), M(1.3, 0.78, z), '#8f99a3']);
+    parts.push([box(0.07, 0.07, L - 0.8), M(1.3, 1.28, 0), '#8f99a3']);
+    parts.push([box(0.05, 0.05, L - 0.8), M(1.3, 0.8, 0), '#8f99a3']);
+    // shelter
+    parts.push([box(2.0, 0.12, 7), M(0.35, 2.95, 0), '#2d3439']);
+    parts.push([box(2.02, 0.24, 7.02), M(0.35, 2.83, 0), '#1f8a4c']);
+    for (const z of [-3.3, 3.3]) parts.push([box(0.1, 2.6, 0.1), M(1.15, 1.58, z), '#2d3439']);
+    parts.push([box(0.45, 0.06, 2.6), M(0.85, 0.75, -0.6), '#7a5a3c']);
+    parts.push([box(0.06, 0.45, 2.6), M(1.05, 0.95, -0.6), '#7a5a3c']);
+    for (const z of [-1.6, 0.4]) parts.push([box(0.4, 0.45, 0.06), M(0.85, 0.5, z), '#3a3f45']);
+    parts.push([box(0.08, 0.38, 1.2), M(-0.1, 2.45, 1.8), '#111418']);
+    parts.push([box(0.09, 0.26, 1.05), M(-0.1, 2.45, 1.8), '#f59e0b']);
+    parts.push([box(0.04, 0.3, 0.04), M(-0.1, 2.69, 1.5), '#2d3439']);
+    parts.push([box(0.04, 0.3, 0.04), M(-0.1, 2.69, 2.1), '#2d3439']);
+    parts.push([box(0.18, 1.9, 1.3), M(1.1, 1.25, 3.9), '#e9eef3']);
+    glass.push([box(0.04, 2.2, 6.5), M(1.2, 1.4, 0)]);
+    glass.push([box(1.7, 2.2, 0.04), M(0.4, 1.4, -3.3)]);
+    const mesh = new THREE.Mesh(merge(parts), this.tramStopMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }));
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    this.group.add(mesh);
+    const gl = new THREE.Mesh(merge(glass), this.tramGlassMat ||= new THREE.MeshStandardMaterial({ color: '#bfe3f2', transparent: true, opacity: 0.35, roughness: 0.05 }));
+    this.group.add(gl);
+    const f = M(0.9, 0, L / 2 - 2).elements;
+    return { flag: [f[12], f[14]], ry: ry + Math.PI / 2 };
   }
 
   buildTrams() {
@@ -658,6 +820,7 @@ export class World {
     const posterMats = [0, 1, 2, 3, 4, 5].map((i) => new THREE.MeshStandardMaterial({ map: posterTexture(i), roughness: 0.8 }));
     const board = new THREE.MeshStandardMaterial({ color: '#2b3442', roughness: 0.7 });
     let pi = 0;
+    const doors = [];
     for (const sp of d.spawns) {
       if (sp.t !== 'building' && sp.t !== 'residence') continue;
       // find the wall point nearest the spawn on the target building
@@ -679,10 +842,12 @@ export class World {
       if (nx * (sp.x - best.px) + nz * (sp.z - best.pz) < 0) { nx = -nx; nz = -nz; }
       const yaw = Math.atan2(nx, nz);
       const name = cleanName(sp.n);
-      const h = Math.min(nb.b.h - 0.8, 3.6);
+      // main entrance on the side facing the footpath the start point is on
+      if (best.l > 3.2 && nb.b.h > 3.4) doors.push(TM(best.px, 0, best.pz, yaw));
+      const h = Math.min(nb.b.h - 0.6, 3.75);
       const sign = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: signTexture(name, sp.d || ''), roughness: 0.6 }));
       sign.scale.set(2.8, 0.62, 1);
-      sign.position.set(best.px + nx * 0.06, Math.max(2.2, h), best.pz + nz * 0.06);
+      sign.position.set(best.px + nx * 0.06, Math.max(3.35, h), best.pz + nz * 0.06);
       sign.rotation.y = yaw;
       this.group.add(sign);
       if (sp.t === 'building' && best.l > 7) {
@@ -700,6 +865,24 @@ export class World {
           this.group.add(ps);
         }
       }
+    }
+    if (doors.length) {
+      // glass double doors in a dark frame, a canopy, a step and a doormat (local +z faces out)
+      const g = merge([
+        [new THREE.BoxGeometry(2.5, 2.75, 0.14), TM(0, 1.375, 0.02), '#1f2933'],
+        [new THREE.BoxGeometry(1.0, 2.35, 0.05), TM(-0.53, 1.25, 0.1), '#7fa6c4'],
+        [new THREE.BoxGeometry(1.0, 2.35, 0.05), TM(0.53, 1.25, 0.1), '#7fa6c4'],
+        [new THREE.BoxGeometry(0.04, 0.5, 0.05), TM(-0.12, 1.15, 0.16), '#d7dde3'],
+        [new THREE.BoxGeometry(0.04, 0.5, 0.05), TM(0.12, 1.15, 0.16), '#d7dde3'],
+        [new THREE.BoxGeometry(3.2, 0.16, 1.5), TM(0, 2.95, 0.75), '#e6e2da'],
+        [new THREE.BoxGeometry(3.0, 0.12, 1.2), TM(0, 0.06, 0.62), '#bdb8ae'],
+        [new THREE.BoxGeometry(1.6, 0.02, 0.8), TM(0, 0.13, 0.62), '#3b3f45'],
+      ]);
+      const mesh = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 }), doors.length);
+      doors.forEach((mx, i) => mesh.setMatrixAt(i, mx));
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.doorCount = doors.length;
     }
   }
 
@@ -843,6 +1026,28 @@ export class World {
     return best >= 0 ? { i: best, d: bd, b: this.data.buildings[best] } : null;
   }
 
+  // Nearest building wall to (x, z) within maxD: the closest point on it, the outward normal
+  // (towards x, z), the wall length and the building's height
+  nearestWall(x, z, maxD = 4) {
+    let best = null;
+    this.forCells(x, z, maxD, (a) => {
+      for (const i of a) {
+        if (i < 0) continue;
+        const [ax, az, bx, bz, b] = this.segs[i];
+        const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz;
+        if (l2 < 4) continue;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+        const px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+        if (d < maxD && (!best || d < best.d)) best = { d, x: px, z: pz, dx, dz, l: Math.sqrt(l2), b };
+      }
+    });
+    if (!best) return null;
+    let nx = best.dz / best.l, nz = -best.dx / best.l;
+    if (nx * (x - best.x) + nz * (z - best.z) < 0) { nx = -nx; nz = -nz; }
+    const bld = this.data.buildings[best.b];
+    return { x: best.x, z: best.z, nx, nz, l: best.l, h: bld ? bld.h : 0 };
+  }
+
   // -------- per-frame --------
   update(dt, player, camera) {
     this.t += dt;
@@ -928,7 +1133,7 @@ export class World {
       const L = this.poiLabels[j++];
       const tex = labelTexture(p.n, null, '#334155');
       if (L.material.map !== tex) { L.material.map = tex; L.material.needsUpdate = true; }
-      L.position.set(p.x, 5.4, p.z);
+      L.position.set(s.position.x, 5.4, s.position.z);
       L.userData.aspect = tex.userData.w / tex.userData.h;
       L.userData.base = 0.9;
       L.visible = true;

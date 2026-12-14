@@ -75,6 +75,7 @@
     <small id="placeKicker">Parkville campus</small>
     <b id="placeName">Exploring</b>
     <span id="placeInfo"></span>
+    <button id="placeMore" class="place-more" hidden>About this place ›</button>
   </div>
 
   <div id="compass" aria-hidden="true"><div id="compassStrip"></div><i></i></div>
@@ -86,6 +87,8 @@
   </div>
 
   <nav class="buttons">
+    <button id="btnTimetable" title="My timetable (T)"><svg viewBox="0 0 24 24"><path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm-2 7v10h14V9zm2 2h4v3H7z"/></svg><span>My timetable</span></button>
+    <button id="btnDrive" title="Drive a car (C)"><svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11a2 2 0 0 1 2 2v4h-2v2h-3v-2H8v2H5v-2H3v-4a2 2 0 0 1 2-2zm2.1 0h9.8l-1-3H8.1zM6.5 15a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg><span>Drive</span></button>
     <button id="btnNearby" title="Nearby places (N)"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Nearby</span></button>
     <button id="btnMap" title="Campus map (M)"><svg viewBox="0 0 24 24"><path d="M9 3 3 5.5v15.5l6-2.5 6 2.5 6-2.5V3l-6 2.5zm0 2.2 6 2.5v11.1l-6-2.5z"/></svg><span>Map</span></button>
     <button id="btnView" title="Switch view (V)"><svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg><span>View</span></button>
@@ -115,7 +118,7 @@
   </div>
 
   <div id="hint" class="hint">
-    <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>[ ]</b> speed · <b>V</b> view · <b>M</b> map · <b>N</b> nearby
+    <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>[ ]</b> speed · <b>V</b> view · <b>M</b> map · <b>N</b> nearby · <b>T</b> timetable · <b>C</b> drive
   </div>
 
   <div id="joyZone"><div id="joy"><i></i></div></div>
@@ -133,6 +136,34 @@
   <input id="nearSearch" type="search" placeholder="Search places" autocomplete="off">
   <ul id="nearList" class="list"></ul>
   <p class="fine">Tap a place to set it as your destination. Opening hours and details can change, so check before you go.</p>
+</aside>
+
+<!-- About a landmark -->
+<aside id="about" class="drawer about" hidden>
+  <header><b id="aboutTitle"></b><button class="x" data-close="about" aria-label="Close">×</button></header>
+  <p id="aboutText"></p>
+  <p id="aboutHours" class="about-hours" hidden>Opening hours change through the year. <a id="aboutHoursLink" target="_blank" rel="noopener">Check today's hours on the library website</a>.</p>
+</aside>
+
+<!-- My timetable drawer -->
+<aside id="timetable" class="drawer" hidden>
+  <header><b>My timetable</b><button class="x" data-close="timetable" aria-label="Close">×</button></header>
+  <div id="ttNext" class="tt-next"></div>
+  <form id="ttForm" class="tt-form" autocomplete="off">
+    <input name="subject" required maxlength="80" placeholder="Subject, e.g. COMP10001 Lecture">
+    <div class="tt-row">
+      <select name="day" aria-label="Day"><option value="0">Mon</option><option value="1">Tue</option><option value="2">Wed</option><option value="3">Thu</option><option value="4">Fri</option><option value="5">Sat</option><option value="6">Sun</option></select>
+      <input name="time" type="time" required value="09:00" aria-label="Start time">
+    </div>
+    <input name="where" list="ttBuildings" maxlength="120" placeholder="Room, e.g. PAR-104-L1-101 or 104 Alan Gilbert">
+    <datalist id="ttBuildings"></datalist>
+    <div class="tt-row">
+      <button type="submit" class="tt-add">Add class</button>
+      <label class="tt-import">Import .ics<input type="file" id="ttImport" accept=".ics,text/calendar" hidden></label>
+    </div>
+  </form>
+  <ul id="ttList" class="list"></ul>
+  <p class="fine">Copy the room code from your timetable (it looks like <b>PAR-104-L1-101</b>: Parkville, building 104, level 1, room 101), or export your calendar from MyTimetable and import the .ics file. Your classes stay on this device only. <button id="ttClear" class="linkbtn" type="button">Remove all</button></p>
 </aside>
 
 <!-- Full map -->
