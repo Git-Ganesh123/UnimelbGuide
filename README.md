@@ -1,0 +1,143 @@
+<div align="center">
+
+# 🎓 UniMelb Campus Sim
+
+**Walk the University of Melbourne before your first day.**
+
+A browser-based 3D walking simulator of the **Parkville** and **Southbank** campuses, built from real map data.
+Pick a building, a residence or the tram stop you'll arrive at, hit **Start sim**, and explore.
+No install, no login.
+
+[**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
+
+![Start screen with a live flyover of Parkville](docs/start-screen.jpg)
+
+</div>
+
+---
+
+## Why
+
+Starting uni is overwhelming. Which building is "Arts West"? Where's the nearest 7-Eleven to Little Hall? Which tram stop do I get off at? This sim lets new students wander the real layout of campus, find the places that make day-to-day life easier, and arrive on day one already knowing their way around.
+
+## Features
+
+| | |
+|---|---|
+| 🏛️ **Real campus geometry** | 7,350 building footprints with real heights, every road, footpath, lawn, sports field and the Yarra, generated from OpenStreetMap via Overture Maps. |
+| 📍 **Start anywhere** | 150+ University buildings, 30 residences (from the University's accommodation map: colleges, Lisa Bellear House, International House, Little Hall, UniLodge, Scape, Urbanest…), 4 train stations (including Flinders Street, plus the new **Parkville** and **State Library** Metro Tunnel stations) and about 60 tram stops. |
+| 🚶 **First or third person** | Switch any time with **V**. Smooth camera that ducks under trees and won't clip through walls. |
+| 🎮 **Keyboard, mouse and touch** | WASD *and* arrow keys, drag to look, on-screen joystick plus Run and Jump buttons on phones and tablets. |
+| 🛒 **Student essentials nearby** | 1,000+ markers for 7-Elevens and convenience stores, supermarkets, cafes, restaurants, pharmacies, ATMs, post offices, libraries, gyms and toilets. Filter them, see distance and walking time, and set one as your destination. |
+| 🧭 **Wayfinding** | Compass, north-up minimap, a full-screen pannable campus map with street names, a destination beacon, and teleport. |
+| 🏫 **Campus directory built in** | Walk up to a building and the card tells you its number, map grid and what's inside (schools, libraries, theatres, galleries), taken from the official Parkville campus map. |
+| 🚋 **Living world** | Trams glide along the real tram lines, students wander the footpaths, clouds drift across a blue sky. |
+| 📱 **Runs anywhere** | Plain static site. Works on desktop and mobile browsers with WebGL. |
+
+<table>
+<tr>
+<td><img src="docs/third-person.jpg" alt="Third-person view outside Baillieu Library"></td>
+<td><img src="docs/first-person.jpg" alt="First-person view between Parkville buildings"></td>
+</tr>
+<tr>
+<td><img src="docs/nearby.jpg" alt="Nearby panel filtered to convenience stores"></td>
+<td><img src="docs/campus-map.jpg" alt="Full campus map with tram stops and your position"></td>
+</tr>
+</table>
+
+## Controls
+
+| Action | Keyboard / mouse | Touch |
+|---|---|---|
+| Walk | `W` `A` `S` `D` or `↑` `←` `↓` `→` | Left-thumb joystick |
+| Run | hold `Shift` | **Run** button |
+| Look around | drag with the mouse | drag on the right half of the screen |
+| Turn (keyboard only) | `Q` / `E` | |
+| Jump | `Space` | **Jump** button |
+| First / third person | `V` | 👁 button |
+| Campus map | `M` (or click the minimap) | 🗺 button |
+| Nearby places | `N` | 📍 button |
+| Change start / campus | `Esc` | ☰ button |
+| Zoom camera | mouse wheel | |
+
+## How it works
+
+```
+Overture Maps (S3, open data) ──► tools/fetch_overture.py ──► raw/*.parquet
+University campus map PDFs     ──► tools/extract_directory.py ─┐
+                                                              ▼
+                                 tools/build_data.py ──► data/parkville.json
+                                                         data/southbank.json
+                                                         data/directory.json
+                                                              │
+                                     index.html + js/*.js ◄───┘  (Three.js, no build step)
+```
+
+* **Data.** `fetch_overture.py` pulls only the row groups that overlap each campus from the public [Overture Maps](https://overturemaps.org) release (buildings, transport, land use, water, trees, places and transit infrastructure, all derived from OpenStreetMap). `build_data.py` projects everything to local metres, simplifies polygons, filters places down to the categories students need, matches residences from the University's *Student Accommodation* map, and picks a clear, walkable spawn point beside every building, residence and stop.
+* **Directory.** `extract_directory.py` reads the building index on the official *Parkville campus map* PDF (building number, grid reference, schools, libraries and venues inside) so the HUD can tell you what each building is for.
+* **Rendering.** [Three.js](https://threejs.org) r170, vendored in `vendor/`. Buildings are extruded into merged, chunked meshes with procedural facade textures per building type (sandstone and brick for University buildings, balconies for residences, curtain walls for towers). Trees and markers are instanced. Characters are built from primitives with a procedural walk cycle. A gradient sky, sun shadows that follow you, and fog give the stylised "sim game" look.
+* **Gameplay.** Collision runs on a spatial hash of wall segments and tree trunks; the third-person camera ray-tests the same grid so it never ends up inside a wall. Pedestrians walk the footpath graph near you. Trams run along the merged tram lines.
+
+## Run it locally
+
+Any static web server works (the page fetches JSON, so opening the file directly won't).
+
+```bash
+git clone https://github.com/Git-Ganesh123/UnimelbGuide.git
+cd UnimelbGuide
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+### Regenerate the map data
+
+```bash
+pip install pyarrow shapely numpy
+mkdir -p raw
+for t in "places place" "buildings building" "transportation segment" \
+         "base land_use" "base water" "base land" "base infrastructure"; do
+  set -- $t; python tools/fetch_overture.py $1 $2 raw/$2.parquet
+done
+python tools/build_data.py raw data
+python tools/extract_directory.py "GENERAL_PARKVILLE_LANDSCAPE.pdf" data/directory.json   # needs poppler-utils
+```
+
+Campus bounds, residences and the default start points live at the top of `tools/build_data.py`.
+
+## Deploy
+
+The repo is a plain static site. `.github/workflows/pages.yml` publishes it to **GitHub Pages** on every push to `main`:
+in the repo go to **Settings → Pages → Build and deployment → Source: GitHub Actions**, then push or merge to `main`.
+It also works as-is on Netlify, Vercel, Cloudflare Pages or any static host.
+
+## Project layout
+
+```
+index.html          start screen, HUD, panels
+css/style.css       UI styles
+js/main.js          renderer, sky, player, camera, input, UI wiring
+js/world.js         builds the 3D campus, collision and spatial queries
+js/character.js     stylised people + walk cycle
+js/npcs.js          pedestrians on the footpath network
+js/map.js           minimap and full-screen map
+js/textures.js      procedural facades, ground, icons, labels
+data/               generated campus JSON + building directory
+tools/              data pipeline (Python)
+vendor/             three.js r170 (MIT)
+```
+
+## Ideas for next
+
+- Building interiors for key spots (Baillieu Library, Arts West, Union House)
+- Day/night cycle and weather
+- Guided "first day" tours (enrolment, Stop 1 → Student Pavilion → library)
+- Cars and buses on the road network
+
+## Credits & licence
+
+* Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database Licence, via [Overture Maps Foundation](https://overturemaps.org) release `2026-11-18.0`. Places data from Overture (CDLA Permissive 2.0). Business details change, so check opening hours before you go.
+* Building directory and residence list from the University of Melbourne's public campus and accommodation maps.
+* 3D engine: [three.js](https://threejs.org) (MIT).
+* Code: MIT, see [LICENSE](LICENSE).
+
+> This is an independent student project and is **not** an official University of Melbourne product.
