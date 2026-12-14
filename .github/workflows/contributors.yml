@@ -1,0 +1,54 @@
+name: Update contributors
+
+# Rebuilds CONTRIBUTORS.md after every merge to main.
+# Safe by design: it only runs on main (code that has already been reviewed and merged),
+# never on a fork's pull request, and its token can only touch this repo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write        # commit CONTRIBUTORS.md
+  pull-requests: write   # fallback: open a pull request if main is protected
+  actions: write         # fallback: start the checks on that pull request
+
+concurrency:
+  group: contributors
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.repository == 'Git-Ganesh123/UnimelbGuide' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Count contributions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/update_contributors.mjs
+      - name: Save the table
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          if git diff --quiet -- CONTRIBUTORS.md; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CONTRIBUTORS.md
+          git commit -m "Update contributors"
+          # Pushes made with this token don't start other workflows, so this can't loop.
+          if git push origin "HEAD:$BASE"; then echo "Committed to $BASE"; exit 0; fi
+          # main is protected: put the update on its own branch and open (or refresh) a pull request.
+          git push --force origin HEAD:refs/heads/bot/update-contributors
+          if [ -z "$(gh pr list --head bot/update-contributors --state open --json number --jq '.[0].number')" ]; then
+            gh pr create --base "$BASE" --head bot/update-contributors \
+              --title "Update contributors" \
+              --body "Automatic update of CONTRIBUTORS.md after a merge. Safe to merge as is."
+          fi
+          # Checks don't start on their own for bot pull requests, so start them.
+          gh workflow run ci.yml --ref bot/update-contributors
