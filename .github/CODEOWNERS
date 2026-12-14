@@ -1,7 +1,11 @@
 # The maintainer reviews every change, except routine data updates, which are approved and
-# merged automatically by .github/workflows/triage.yml once every check passes.
+# merged automatically by .github/workflows/triage.yml once every check passes (see
+# tools/triage.mjs for the exact rules: small docs fixes with no new links qualify too).
 *                     @Git-Ganesh123
 
 # No owner listed = no maintainer review needed (the triage rules still apply)
 /data/community.json
 /CONTRIBUTORS.md
+/README.md
+/CONTRIBUTING.md
+/docs/**/*.md
