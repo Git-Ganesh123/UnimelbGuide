@@ -2,7 +2,7 @@
 // on the left along the vehicle road network, pausing for pedestrians in front of them.
 import * as THREE from 'three';
 import { isBikeRoad, BIKE_W } from './markings.js';
-import { streetBladeTexture, fasciaTexture, roadSignTexture, POI_CATS } from './textures.js';
+import { streetBladeTexture, gatePylonTexture, fasciaTexture, roadSignTexture, POI_CATS } from './textures.js';
 
 const VEHICLE = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk', 'living_street']);
 const CAR_COLORS = ['#f8fafc', '#e5e7eb', '#111827', '#9ca3af', '#1d4ed8', '#b91c1c', '#475569', '#0f766e', '#f59e0b', '#64748b', '#fafaf9', '#27272a'];
@@ -315,52 +315,28 @@ export class StreetLife {
         // local x is across the path, local z along it
         return T(x + lx * c + lz * s2, ly, z - lx * s2 + lz * c, yaw + ry);
       };
-      // Gate 10 on Grattan Street is the university's historic main entrance: taller Gothic
-      // pillars with lanterns, side pedestrian gates and the 1892 red brick and wrought-iron
-      // boundary fence running along Grattan Street
-      const grand = name === 'Gate 10';
-      const half = grand ? 4 : w / 2;
-      if (grand) {
-        for (const sd of [-1, 1]) {
-          for (const px of [sd * (half + 0.6), sd * (half + 3.2)]) {
-            const big = Math.abs(px) < half + 1;
-            const hgt = big ? 4.2 : 2.9, wd = big ? 1.1 : 0.8;
-            parts.push([B(wd + 0.2, 0.35, wd + 0.2), M(px, 0.17, 0), '#4a4e55']);
-            parts.push([B(wd, hgt, wd), M(px, 0.35 + hgt / 2, 0), STONE]);
-            parts.push([B(wd + 0.16, 0.18, wd + 0.16), M(px, 0.44 + hgt, 0), CAP]);
-            parts.push([new THREE.ConeGeometry(wd * 0.78, big ? 1.5 : 1.0, 4).rotateY(Math.PI / 4), M(px, 0.53 + hgt + (big ? 0.75 : 0.5), 0), STONE]);
-            if (big) {
-              parts.push([B(0.05, 0.5, 0.05), M(px, 2.6 + hgt, 0), IRON]);
-              parts.push([B(0.34, 0.5, 0.34), M(px, 3.0 + hgt, 0), IRON]);
-              parts.push([B(0.26, 0.38, 0.26), M(px, 3.0 + hgt, 0), '#fff2c2']);
-              parts.push([new THREE.ConeGeometry(0.28, 0.3, 4).rotateY(Math.PI / 4), M(px, 3.4 + hgt, 0), IRON]);
-            } else parts.push([new THREE.SphereGeometry(0.12, 8, 6), M(px, 0.53 + hgt + 1.05, 0), CAP]);
-          }
-          // pedestrian gate leaf between the pillars, standing open
-          for (let b = 0.1; b < 1.6; b += 0.2) parts.push([B(0.028, 1.9, 0.028), M(sd * (half + 1.3), 1.15, b), IRON]);
-          parts.push([B(0.05, 0.06, 1.6), M(sd * (half + 1.3), 2.05, 0.8), IRON]);
-          // boundary fence: brick plinth and piers, iron palisade with spear tops
-          const f0 = half + 3.8, f1 = half + 22;
-          parts.push([B(f1 - f0, 0.6, 0.45), M(sd * (f0 + f1) / 2, 0.3, 0), '#9b4a32']);
-          parts.push([B(f1 - f0, 0.08, 0.55), M(sd * (f0 + f1) / 2, 0.64, 0), CAP]);
-          for (let f = f0 + 3; f <= f1; f += 3.2) {
-            parts.push([B(0.55, 1.9, 0.55), M(sd * f, 0.95, 0), '#9b4a32']);
-            parts.push([B(0.65, 0.1, 0.65), M(sd * f, 1.95, 0), CAP]);
-          }
-          for (let f = f0 + 0.1; f < f1; f += 0.16) parts.push([B(0.024, 1.1, 0.024), M(sd * f, 1.2, 0), IRON]);
-          parts.push([B(f1 - f0, 0.04, 0.04), M(sd * (f0 + f1) / 2, 1.65, 0), IRON]);
-          parts.push([B(f1 - f0, 0.04, 0.04), M(sd * (f0 + f1) / 2, 0.85, 0), IRON]);
+      // Gate 10 on Grattan Street is the main pedestrian entrance. Its 1876 Gothic gates were taken
+      // down in 1957; today it is an open paved walk marked by a navy wayfinding pylon and
+      // bollards, leading under the John Medley bridge with its Welcome / Wominjeka banner.
+      if (name === 'Gate 10') {
+        const NAVY = '#0d2c6b';
+        const px = -(w / 2 + 1.2);
+        parts.push([B(0.95, 2.7, 0.32), M(px, 1.35, 0), NAVY]);
+        parts.push([B(1.05, 0.08, 0.4), M(px, 2.74, 0), '#0a2254']);
+        const faceMat = new THREE.MeshStandardMaterial({ map: gatePylonTexture('Gate 10', 'Grattan Street'), roughness: 0.6 });
+        for (const side of [-1, 1]) {
+          const face = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 2.2), faceMat);
+          face.applyMatrix4(M(px, 1.5, side * 0.165, side < 0 ? Math.PI : 0));
+          this.addNear(face, x, z);
         }
+        for (let b = -w / 2 + 0.6; b <= w / 2 - 0.6; b += 1.6) {
+          parts.push([new THREE.CylinderGeometry(0.11, 0.11, 0.9, 8), M(b, 0.45, -0.3), '#d7d9dc']);
+          parts.push([new THREE.CylinderGeometry(0.12, 0.12, 0.08, 8), M(b, 0.7, -0.3), '#1f2937']);
+        }
+        continue;
       }
+      const half = w / 2;
       for (const sd of [-1, 1]) {
-        if (grand) {
-          const lx = sd * (half - 0.1), L = half - 0.1;
-          parts.push([B(0.06, 0.08, L), M(lx, 2.7, L / 2), IRON]);
-          parts.push([B(0.06, 0.08, L), M(lx, 0.3, L / 2), IRON]);
-          parts.push([B(0.05, 0.05, L), M(lx, 2.2, L / 2), IRON]);
-          for (let b = 0.1; b < L; b += 0.2) parts.push([B(0.03, 2.6, 0.03), M(lx, 1.5, b), IRON]);
-          continue;
-        }
         const px = sd * (half + 0.45);
         parts.push([B(0.9, 0.3, 0.9), M(px, 0.15, 0), '#4a4e55']);
         parts.push([B(0.78, 2.9, 0.78), M(px, 1.6, 0), STONE]);
@@ -382,7 +358,7 @@ export class StreetLife {
       }
       // name plaque on the pillar's road-side face
       const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.18), new THREE.MeshStandardMaterial({ map: streetBladeTexture(name), roughness: 0.6 }));
-      sign.applyMatrix4(M(half + (grand ? 0.6 : 0.45), 2.45, grand ? -0.56 : -0.4, Math.PI));
+      sign.applyMatrix4(M(half + 0.45, 2.45, -0.4, Math.PI));
       this.addNear(sign, x, z);
     }
     const mesh = new THREE.Mesh(merge(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));

@@ -81,20 +81,23 @@ scene.add(sun, sun.target);
 // Soft low-poly clouds
 const clouds = new THREE.Group();
 {
-  const cm = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, flatShading: true, transparent: true, opacity: 0.94, fog: false });
-  const cg = new THREE.IcosahedronGeometry(1, 1);
+  // lit mostly by their own glow so the shaded side stays a soft white, never rock-grey
+  const cm = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#dde6f0', emissiveIntensity: 0.75, roughness: 1, transparent: true, opacity: 0.92, fog: false });
+  const cg = new THREE.IcosahedronGeometry(1, 2);
   for (let i = 0; i < 22; i++) {
     const c = new THREE.Group();
-    const n = 4 + ((Math.random() * 4) | 0);
+    // a wide, flat-bottomed bank of puffs reads as a cloud, not a floating lump
+    const n = 6 + ((Math.random() * 5) | 0);
     for (let k = 0; k < n; k++) {
       const m = new THREE.Mesh(cg, cm);
-      m.position.set((k - n / 2) * 26 + Math.random() * 10, Math.random() * 10, Math.random() * 18);
-      m.scale.setScalar(18 + Math.random() * 16);
-      m.scale.y *= 0.6;
+      const mid = 1 - Math.abs(k - (n - 1) / 2) / n;
+      m.position.set((k - n / 2) * 24 + Math.random() * 10, mid * 14 + Math.random() * 6, (Math.random() - 0.5) * 30);
+      m.scale.setScalar((18 + Math.random() * 12) * (0.7 + mid * 0.6));
+      m.scale.y *= 0.55;
       c.add(m);
     }
-    const a = Math.random() * Math.PI * 2, r = 600 + Math.random() * 1600;
-    c.position.set(Math.cos(a) * r, 320 + Math.random() * 160, Math.sin(a) * r);
+    const a = Math.random() * Math.PI * 2, r = 900 + Math.random() * 1500;
+    c.position.set(Math.cos(a) * r, 380 + Math.random() * 160, Math.sin(a) * r);
     clouds.add(c);
   }
   scene.add(clouds);
