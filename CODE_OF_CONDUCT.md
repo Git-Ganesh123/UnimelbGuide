@@ -16,12 +16,16 @@ We want this to be a welcoming, harassment-free project for everyone, whatever t
 ## Unacceptable behaviour
 
 - Harassment, insults, or discriminatory jokes and language.
+- Swearing or profanity, anywhere in the project: code, data, issues, pull requests and commit messages.
 - Sharing anyone's personal information without permission.
-- Sexualised language or imagery.
+- Sexual or suggestive language, jokes or imagery.
+- Adding hidden, harmful or tracking code, or trying to get at secrets or other people's accounts.
 - Trolling, or deliberately disrupting discussions.
 
 ## Enforcement
 
-Report problems to the maintainer through GitHub (open an issue marked "conduct", or contact @Git-Ganesh123 privately). Reports are handled confidentially. Maintainers may remove comments, commits or contributors that break this code.
+Report problems to the maintainer privately: use **Report a vulnerability** on the repo's Security tab for anything security related, or message @Git-Ganesh123 through GitHub. For small things you can also open an issue marked "conduct".
+
+An automatic check blocks swearing, slurs and sexual words in pull requests, but people review every change too, and anything the check misses is still not allowed. Reports are handled confidentially. Maintainers may remove comments, commits or contributors that break this code.
 
 This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
