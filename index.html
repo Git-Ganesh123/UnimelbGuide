@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>UniMelb campus sim</title>
+<meta name="claude:search" content="A browser 3D walking simulator of the University of Melbourne's Parkville and Southbank campuses, built from open map data. Pick a building, residence or tram or train stop, then walk around in first or third person with keyboard or an on-screen joystick. Stylised sim-game look with a blue sky, pedestrians, trams, and markers for nearby shops, food, supermarkets and services.">
+<meta name="description" content="Walk the University of Melbourne campuses in 3D before your first day. Unofficial, built from OpenStreetMap data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<!-- Start screen -->
+<section id="menu" class="show">
+  <div class="panel">
+    <header class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="36" height="36" rx="10" fill="#fff"/><path d="M11 28V14l9-5 9 5v14h-6v-8h-6v8z" fill="#0b1f4d"/></svg>
+      <div><b>Campus Sim</b><span>Unofficial guide to the University of Melbourne</span></div>
+    </header>
+    <h1>Walk the campus before day one.</h1>
+    <p class="lede">Pick where you start, then explore real buildings, tram stops, supermarkets, cafes and 7-Elevens around campus.</p>
+
+    <div class="field">
+      <div class="seg" id="campusSeg" role="tablist" aria-label="Campus">
+        <button role="tab" data-campus="parkville" aria-selected="true">Parkville</button>
+        <button role="tab" data-campus="southbank" aria-selected="false">Southbank</button>
+      </div>
+    </div>
+
+    <div class="field grow">
+      <label for="spawnSearch">Start from</label>
+      <div class="tabs" id="spawnTabs">
+        <button data-t="building" class="on">Buildings</button>
+        <button data-t="residence">Residences</button>
+        <button data-t="train">Train</button>
+        <button data-t="tram">Tram</button>
+      </div>
+      <input id="spawnSearch" type="search" placeholder="Search, e.g. Baillieu Library" autocomplete="off">
+      <ul id="spawnList" class="list" role="listbox" aria-label="Start locations"></ul>
+    </div>
+
+    <div class="field row">
+      <div>
+        <label>Your shirt</label>
+        <div class="swatches" id="shirtSwatches"></div>
+      </div>
+      <div>
+        <label>View</label>
+        <div class="seg small" id="viewSeg">
+          <button data-view="third" aria-selected="true">Third person</button>
+          <button data-view="first" aria-selected="false">First person</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="startrow">
+      <button id="startBtn" class="start" disabled>
+        <span class="lbl">Loading campus…</span>
+        <span class="bar"><i id="loadBar"></i></span>
+      </button>
+      <p id="startInfo" class="startinfo"></p>
+    </div>
+    <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> via <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>. A student-made sim, not an official University app.</p>
+  </div>
+</section>
+
+<!-- In-game HUD -->
+<section id="hud" hidden>
+  <div id="placeCard" class="card place">
+    <small id="placeKicker">Parkville campus</small>
+    <b id="placeName">Exploring</b>
+    <span id="placeInfo"></span>
+  </div>
+
+  <div id="compass" aria-hidden="true"><div id="compassStrip"></div><i></i></div>
+
+  <div id="waypoint" class="card wp" hidden>
+    <span id="wpArrow" class="arrow">▲</span>
+    <div><b id="wpName"></b><span id="wpDist"></span></div>
+    <button id="wpClear" aria-label="Clear destination">×</button>
+  </div>
+
+  <nav class="buttons">
+    <button id="btnNearby" title="Nearby places (N)"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Nearby</span></button>
+    <button id="btnMap" title="Campus map (M)"><svg viewBox="0 0 24 24"><path d="M9 3 3 5.5v15.5l6-2.5 6 2.5 6-2.5V3l-6 2.5zm0 2.2 6 2.5v11.1l-6-2.5z"/></svg><span>Map</span></button>
+    <button id="btnView" title="Switch view (V)"><svg viewBox="0 0 24 24"><path d="M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/></svg><span>View</span></button>
+    <button id="btnMenu" title="Change start (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg><span>Menu</span></button>
+  </nav>
+
+  <canvas id="minimap" width="200" height="200" aria-label="Minimap"></canvas>
+
+  <div id="hint" class="hint">
+    <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>V</b> view · <b>M</b> map · <b>N</b> nearby
+  </div>
+
+  <div id="joyZone"><div id="joy"><i></i></div></div>
+  <div id="touchBtns">
+    <button id="tRun">Run</button>
+    <button id="tJump">Jump</button>
+  </div>
+  <div id="toast" role="status"></div>
+</section>
+
+<!-- Nearby drawer -->
+<aside id="nearby" class="drawer" hidden>
+  <header><b>Nearby</b><button class="x" data-close="nearby" aria-label="Close">×</button></header>
+  <div id="chips" class="chips"></div>
+  <input id="nearSearch" type="search" placeholder="Search places" autocomplete="off">
+  <ul id="nearList" class="list"></ul>
+  <p class="fine">Tap a place to set it as your destination. Opening hours and details can change, so check before you go.</p>
+</aside>
+
+<!-- Full map -->
+<section id="mapView" hidden>
+  <canvas id="bigMap"></canvas>
+  <div class="mapbar card">
+    <b>Campus map</b>
+    <span>Drag to pan, scroll or pinch to zoom, tap to set a destination.</span>
+    <button id="mapTeleport" disabled>Teleport to destination</button>
+    <button class="x" data-close="mapView" aria-label="Close map">×</button>
+  </div>
+  <div class="legend card">
+    <span><i style="background:#2b56a8"></i>University</span>
+    <span><i style="background:#c99a6a"></i>Homes &amp; student housing</span>
+    <span><i style="background:#1f8a4c"></i>Tram stop</span>
+    <span><i style="background:#0b4ea2"></i>Train</span>
+    <span><i style="background:#ff5a3c"></i>You</span>
+  </div>
+</section>
+
+<noscript>This simulator needs JavaScript and WebGL.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

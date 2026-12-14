@@ -1,0 +1,324 @@
+// Procedural canvas textures: facades, ground surfaces, POI icons and text labels.
+import * as THREE from 'three';
+
+const cache = new Map();
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function tex(c, repeat = true) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  return t;
+}
+
+function noise(ctx, w, h, amt, alpha = 0.06) {
+  for (let i = 0; i < amt; i++) {
+    const v = Math.random() < 0.5 ? 0 : 255;
+    ctx.fillStyle = `rgba(${v},${v},${v},${alpha * Math.random()})`;
+    ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+  }
+}
+
+// One texture tile = 2 bays (8 m) wide x 2 floors (7 m) tall.
+// Wall colour is supplied by vertex colours, so walls are drawn near-white.
+export function facadeTexture(kind) {
+  const key = 'facade-' + kind;
+  if (cache.has(key)) return cache.get(key);
+  const W = 256, H = 224;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#f4f1ea';
+  x.fillRect(0, 0, W, H);
+  noise(x, W, H, 2500, 0.07);
+  const glass = (gx, gy, gw, gh, tint = '#5d7a99') => {
+    const g = x.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    g.addColorStop(0, '#9cc3e6');
+    g.addColorStop(0.5, tint);
+    g.addColorStop(1, '#bcd9f2');
+    x.fillStyle = g;
+    x.fillRect(gx, gy, gw, gh);
+  };
+  const floor = H / 2, bay = W / 2;
+  for (let fy = 0; fy < 2; fy++) {
+    for (let bx = 0; bx < 2; bx++) {
+      const ox = bx * bay, oy = fy * floor;
+      if (kind === 'com') {
+        // curtain wall
+        glass(ox + 3, oy + 3, bay - 6, floor - 6, '#6f93b8');
+        x.fillStyle = 'rgba(255,255,255,0.85)';
+        x.fillRect(ox, oy + floor - 8, bay, 8);
+        x.fillRect(ox + bay / 2 - 2, oy, 4, floor);
+        x.fillStyle = 'rgba(255,255,255,0.18)';
+        x.beginPath(); x.moveTo(ox + 10, oy + floor - 12); x.lineTo(ox + 40, oy + 8); x.lineTo(ox + 52, oy + 8); x.lineTo(ox + 22, oy + floor - 12); x.fill();
+      } else if (kind === 'uni') {
+        // sandstone / brick with tall framed windows and a string course
+        x.fillStyle = 'rgba(0,0,0,0.10)';
+        x.fillRect(ox, oy + floor - 10, bay, 5);
+        const wx = ox + 30, wy = oy + 20, ww = bay - 60, wh = floor - 44;
+        x.fillStyle = '#e9e3d6'; x.fillRect(wx - 6, wy - 6, ww + 12, wh + 14);
+        glass(wx, wy, ww, wh, '#5d86b0');
+        x.fillStyle = '#e9e3d6';
+        x.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+        x.fillRect(wx, wy + wh * 0.4, ww, 4);
+        x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(wx - 8, wy + wh + 6, ww + 16, 4);
+      } else if (kind === 'res') {
+        const wx = ox + 18, wy = oy + 18, ww = bay - 36, wh = floor - 46;
+        glass(wx, wy, ww, wh, '#6a87a3');
+        x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+        // balcony slab + rail
+        x.fillStyle = 'rgba(60,60,60,0.35)'; x.fillRect(ox + 8, oy + floor - 26, bay - 16, 6);
+        x.fillStyle = 'rgba(40,40,40,0.55)';
+        for (let r = ox + 10; r < ox + bay - 10; r += 7) x.fillRect(r, oy + floor - 40, 2, 14);
+        x.fillRect(ox + 8, oy + floor - 41, bay - 16, 3);
+      } else if (kind === 'civic') {
+        const wx = ox + 36, wy = oy + 14, ww = bay - 72, wh = floor - 34;
+        x.fillStyle = '#e5ddd0';
+        x.beginPath(); x.arc(wx + ww / 2, wy + 12, ww / 2 + 6, Math.PI, 0); x.fill();
+        x.fillRect(wx - 6, wy + 12, ww + 12, wh);
+        x.save(); x.beginPath(); x.arc(wx + ww / 2, wy + 12, ww / 2, Math.PI, 0); x.lineTo(wx + ww, wy + wh); x.lineTo(wx, wy + wh); x.closePath(); x.clip();
+        glass(wx, wy - 20, ww, wh + 30, '#566f8a'); x.restore();
+      } else if (kind === 'util') {
+        x.fillStyle = 'rgba(0,0,0,0.08)';
+        for (let r = ox; r < ox + bay; r += 16) x.fillRect(r, oy, 2, floor);
+        if (fy === 0 && bx === 1) glass(ox + 30, oy + 40, 60, 30, '#61798f');
+      } else {
+        const wx = ox + 24, wy = oy + 22, ww = bay - 48, wh = floor - 50;
+        x.fillStyle = '#ddd6c8'; x.fillRect(wx - 4, wy - 4, ww + 8, wh + 10);
+        glass(wx, wy, ww, wh, '#5e7b98');
+        x.fillStyle = '#ddd6c8'; x.fillRect(wx + ww / 2 - 2, wy, 4, wh);
+      }
+    }
+  }
+  const t = tex(c);
+  cache.set(key, t);
+  return t;
+}
+
+export function groundTexture(kind) {
+  const key = 'ground-' + kind;
+  if (cache.has(key)) return cache.get(key);
+  const S = 256;
+  const [c, x] = canvas(S, S);
+  if (kind === 'grass') {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 6000; i++) {
+      const g = 200 + Math.random() * 55;
+      x.fillStyle = `rgba(${g - 40},${g},${g - 60},0.35)`;
+      x.fillRect(Math.random() * S, Math.random() * S, 1.5, 3);
+    }
+    // soft mowing stripes
+    x.fillStyle = 'rgba(255,255,255,0.10)';
+    x.fillRect(0, 0, S, S / 2);
+  } else if (kind === 'asphalt') {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+    noise(x, S, S, 9000, 0.25);
+  } else if (kind === 'pavers') {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+    x.strokeStyle = 'rgba(0,0,0,0.13)'; x.lineWidth = 2;
+    for (let r = 0; r < 8; r++) {
+      for (let q = 0; q < 4; q++) {
+        const off = (r % 2) * 32;
+        x.strokeRect(q * 64 + off - 64, r * 32, 64, 32);
+        x.strokeRect(q * 64 + off, r * 32, 64, 32);
+      }
+    }
+    noise(x, S, S, 3000, 0.12);
+  } else if (kind === 'concrete') {
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
+    noise(x, S, S, 6000, 0.08);
+    x.strokeStyle = 'rgba(0,0,0,0.07)'; x.lineWidth = 2;
+    x.strokeRect(0, 0, S, S);
+  } else if (kind === 'water') {
+    const g = x.createLinearGradient(0, 0, S, S);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dfefff');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    x.strokeStyle = 'rgba(255,255,255,0.6)'; x.lineWidth = 2;
+    for (let i = 0; i < 40; i++) {
+      const px = Math.random() * S, py = Math.random() * S;
+      x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + 8, py - 4, px + 16, py); x.stroke();
+    }
+  }
+  const t = tex(c);
+  cache.set(key, t);
+  return t;
+}
+
+// Road ribbon texture: u across the road (0..1), v along the road (1 unit = 10 m)
+export function roadTexture() {
+  if (cache.has('road')) return cache.get('road');
+  const W = 128, H = 256;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+  noise(x, W, H, 5000, 0.22);
+  x.fillStyle = 'rgba(255,255,255,0.0)';
+  // edge lines
+  x.fillStyle = '#f6f3ea';
+  x.fillRect(4, 0, 3, H); x.fillRect(W - 7, 0, 3, H);
+  // dashed centre line
+  x.fillStyle = '#f8f5ec';
+  x.fillRect(W / 2 - 2, 0, 4, H * 0.45);
+  const t = tex(c);
+  cache.set('road', t);
+  return t;
+}
+
+// ---------- POI icons ----------
+export const POI_CATS = {
+  convenience: { label: 'Convenience store', short: 'Convenience', color: '#16a34a' },
+  supermarket: { label: 'Supermarket', short: 'Groceries', color: '#0f9f8f' },
+  food: { label: 'Restaurant', short: 'Food', color: '#ea580c' },
+  fastfood: { label: 'Fast food', short: 'Fast food', color: '#dc2626' },
+  cafe: { label: 'Cafe', short: 'Coffee', color: '#92400e' },
+  pharmacy: { label: 'Pharmacy', short: 'Pharmacy', color: '#db2777' },
+  health: { label: 'Medical', short: 'Health', color: '#e11d48' },
+  atm: { label: 'Bank / ATM', short: 'Bank & ATM', color: '#2563eb' },
+  post: { label: 'Post office', short: 'Post', color: '#b91c1c' },
+  library: { label: 'Library', short: 'Library', color: '#7c3aed' },
+  books: { label: 'Bookshop', short: 'Books', color: '#6d28d9' },
+  gym: { label: 'Gym / pool', short: 'Gym', color: '#0369a1' },
+  bar: { label: 'Bar / pub', short: 'Bars', color: '#a21caf' },
+  police: { label: 'Police', short: 'Police', color: '#1e3a8a' },
+  toilets: { label: 'Public toilets', short: 'Toilets', color: '#475569' },
+};
+
+export function drawGlyph(x, cat, cx, cy, s) {
+  // s = half-size of the glyph box; white strokes on coloured disc
+  x.save();
+  x.translate(cx, cy);
+  x.strokeStyle = '#fff'; x.fillStyle = '#fff';
+  x.lineWidth = s * 0.16; x.lineCap = 'round'; x.lineJoin = 'round';
+  const L = (a, b, c, d) => { x.beginPath(); x.moveTo(a * s, b * s); x.lineTo(c * s, d * s); x.stroke(); };
+  switch (cat) {
+    case 'food': // fork + knife
+      L(-0.35, -0.7, -0.35, 0.7); L(-0.55, -0.7, -0.55, -0.25); L(-0.15, -0.7, -0.15, -0.25);
+      x.beginPath(); x.arc(-0.35 * s, -0.25 * s, 0.2 * s, 0, Math.PI); x.stroke();
+      x.beginPath(); x.moveTo(0.4 * s, 0.7 * s); x.lineTo(0.4 * s, -0.7 * s); x.quadraticCurveTo(0.75 * s, -0.3 * s, 0.4 * s, 0.05 * s); x.stroke();
+      break;
+    case 'fastfood': // burger
+      x.beginPath(); x.arc(0, -0.05 * s, 0.6 * s, Math.PI, 0); x.closePath(); x.fill();
+      x.fillRect(-0.62 * s, 0.1 * s, 1.24 * s, 0.14 * s);
+      x.beginPath(); x.roundRect(-0.6 * s, 0.32 * s, 1.2 * s, 0.28 * s, 0.1 * s); x.fill();
+      break;
+    case 'cafe': // cup
+      x.beginPath(); x.moveTo(-0.55 * s, -0.25 * s); x.lineTo(0.35 * s, -0.25 * s); x.lineTo(0.25 * s, 0.55 * s); x.lineTo(-0.45 * s, 0.55 * s); x.closePath(); x.fill();
+      x.beginPath(); x.arc(0.42 * s, 0.08 * s, 0.2 * s, -Math.PI / 2, Math.PI / 2); x.stroke();
+      L(-0.25, -0.75, -0.2, -0.45); L(0.05, -0.75, 0.1, -0.45);
+      break;
+    case 'convenience': // shopping bag
+      x.beginPath(); x.roundRect(-0.55 * s, -0.25 * s, 1.1 * s, 0.95 * s, 0.1 * s); x.fill();
+      x.beginPath(); x.arc(0, -0.25 * s, 0.3 * s, Math.PI, 0); x.stroke();
+      break;
+    case 'supermarket': // trolley
+      x.beginPath(); x.moveTo(-0.75 * s, -0.55 * s); x.lineTo(-0.5 * s, -0.55 * s); x.lineTo(-0.3 * s, 0.25 * s); x.lineTo(0.5 * s, 0.25 * s); x.lineTo(0.65 * s, -0.35 * s); x.lineTo(-0.42 * s, -0.35 * s); x.stroke();
+      x.beginPath(); x.arc(-0.22 * s, 0.55 * s, 0.13 * s, 0, 7); x.fill();
+      x.beginPath(); x.arc(0.42 * s, 0.55 * s, 0.13 * s, 0, 7); x.fill();
+      break;
+    case 'pharmacy': case 'health': // cross
+      x.fillRect(-0.18 * s, -0.62 * s, 0.36 * s, 1.24 * s);
+      x.fillRect(-0.62 * s, -0.18 * s, 1.24 * s, 0.36 * s);
+      break;
+    case 'atm': // dollar
+      x.font = `900 ${1.5 * s}px Archivo, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('$', 0, 0.06 * s);
+      break;
+    case 'post': // envelope
+      x.strokeRect(-0.65 * s, -0.42 * s, 1.3 * s, 0.9 * s);
+      x.beginPath(); x.moveTo(-0.65 * s, -0.42 * s); x.lineTo(0, 0.1 * s); x.lineTo(0.65 * s, -0.42 * s); x.stroke();
+      break;
+    case 'library': case 'books': // open book
+      x.beginPath(); x.moveTo(0, -0.35 * s); x.quadraticCurveTo(-0.35 * s, -0.6 * s, -0.75 * s, -0.45 * s); x.lineTo(-0.75 * s, 0.5 * s); x.quadraticCurveTo(-0.35 * s, 0.35 * s, 0, 0.6 * s); x.quadraticCurveTo(0.35 * s, 0.35 * s, 0.75 * s, 0.5 * s); x.lineTo(0.75 * s, -0.45 * s); x.quadraticCurveTo(0.35 * s, -0.6 * s, 0, -0.35 * s); x.closePath(); x.stroke();
+      L(0, -0.35, 0, 0.6);
+      break;
+    case 'gym': // dumbbell
+      L(-0.4, 0, 0.4, 0);
+      x.fillRect(-0.72 * s, -0.38 * s, 0.25 * s, 0.76 * s); x.fillRect(0.47 * s, -0.38 * s, 0.25 * s, 0.76 * s);
+      break;
+    case 'bar': // glass
+      x.beginPath(); x.moveTo(-0.55 * s, -0.6 * s); x.lineTo(0.55 * s, -0.6 * s); x.lineTo(0, 0.05 * s); x.closePath(); x.fill();
+      L(0, 0.05, 0, 0.6); L(-0.35, 0.62, 0.35, 0.62);
+      break;
+    case 'police': // shield
+      x.beginPath(); x.moveTo(0, -0.7 * s); x.lineTo(0.6 * s, -0.45 * s); x.quadraticCurveTo(0.55 * s, 0.4 * s, 0, 0.72 * s); x.quadraticCurveTo(-0.55 * s, 0.4 * s, -0.6 * s, -0.45 * s); x.closePath(); x.fill();
+      break;
+    case 'toilets':
+      x.font = `800 ${0.95 * s}px Archivo, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('WC', 0, 0.05 * s);
+      break;
+    case 'tram': // tram front
+      x.beginPath(); x.roundRect(-0.5 * s, -0.6 * s, 1 * s, 1.1 * s, 0.2 * s); x.stroke();
+      x.fillRect(-0.32 * s, -0.42 * s, 0.64 * s, 0.35 * s);
+      L(-0.3, 0.75, -0.15, 0.5); L(0.3, 0.75, 0.15, 0.5); L(0, -0.6, 0, -0.85);
+      break;
+    case 'train':
+      x.beginPath(); x.roundRect(-0.55 * s, -0.7 * s, 1.1 * s, 1.15 * s, 0.35 * s); x.fill();
+      x.fillStyle = '#0b2a5c'; x.fillRect(-0.36 * s, -0.48 * s, 0.72 * s, 0.38 * s);
+      x.beginPath(); x.arc(-0.28 * s, 0.2 * s, 0.09 * s, 0, 7); x.arc(0.28 * s, 0.2 * s, 0.09 * s, 0, 7); x.fill();
+      L(-0.4, 0.8, -0.2, 0.5); L(0.4, 0.8, 0.2, 0.5);
+      break;
+    case 'residence': // house
+      x.beginPath(); x.moveTo(-0.7 * s, -0.05 * s); x.lineTo(0, -0.7 * s); x.lineTo(0.7 * s, -0.05 * s); x.closePath(); x.fill();
+      x.fillRect(-0.5 * s, -0.1 * s, 1 * s, 0.75 * s);
+      break;
+    default: // building / pin
+      x.fillRect(-0.5 * s, -0.6 * s, 1 * s, 1.25 * s);
+  }
+  x.restore();
+}
+
+export function poiIconTexture(cat) {
+  const key = 'poi-' + cat;
+  if (cache.has(key)) return cache.get(key);
+  const S = 128;
+  const [c, x] = canvas(S, S);
+  const col = (POI_CATS[cat] || { color: '#0b2a5c' }).color;
+  x.fillStyle = 'rgba(0,0,0,0.25)';
+  x.beginPath(); x.arc(S / 2, S / 2 + 3, S / 2 - 6, 0, 7); x.fill();
+  x.fillStyle = col;
+  x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 8, 0, 7); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 7;
+  x.beginPath(); x.arc(S / 2, S / 2, S / 2 - 10, 0, 7); x.stroke();
+  drawGlyph(x, cat, S / 2, S / 2, S * 0.26);
+  const t = tex(c, false);
+  cache.set(key, t);
+  return t;
+}
+
+// Text label sprite texture (white pill, dark text)
+export function labelTexture(text, sub, color = '#0b1f4d') {
+  const key = 'lbl-' + text + '|' + (sub || '') + color;
+  if (cache.has(key)) return cache.get(key);
+  const font = '700 40px Archivo, "Helvetica Neue", Arial, sans-serif';
+  const subFont = '500 28px Archivo, "Helvetica Neue", Arial, sans-serif';
+  const [m, mx] = canvas(8, 8);
+  mx.font = font;
+  let w = mx.measureText(text).width;
+  if (sub) { mx.font = subFont; w = Math.max(w, mx.measureText(sub).width); }
+  const W = Math.min(1024, Math.ceil(w + 56)), H = sub ? 112 : 72;
+  const [c, x] = canvas(W, H + 14);
+  x.fillStyle = 'rgba(8,20,50,0.25)';
+  x.beginPath(); x.roundRect(4, 6, W - 8, H, 22); x.fill();
+  x.fillStyle = 'rgba(255,255,255,0.96)';
+  x.beginPath(); x.roundRect(2, 2, W - 4, H, 22); x.fill();
+  x.fillStyle = color;
+  x.fillRect(2, 14, 8, H - 24);
+  x.fillStyle = '#0b1530';
+  x.font = font; x.textBaseline = 'middle';
+  x.fillText(text, 26, sub ? 38 : H / 2 + 2, W - 40);
+  if (sub) {
+    x.fillStyle = '#4a5878'; x.font = subFont;
+    x.fillText(sub, 26, 82, W - 40);
+  }
+  // pointer
+  x.fillStyle = 'rgba(255,255,255,0.96)';
+  x.beginPath(); x.moveTo(W / 2 - 12, H); x.lineTo(W / 2 + 12, H); x.lineTo(W / 2, H + 12); x.fill();
+  const t = tex(c, false);
+  t.userData = { w: W, h: H + 14 };
+  cache.set(key, t);
+  return t;
+}

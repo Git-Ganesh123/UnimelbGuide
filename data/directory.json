@@ -1,0 +1,597 @@
+{
+ "133": {
+  "grid": "F17",
+  "building": "Glyn Davis Building",
+  "inside": [
+   {
+    "name": "Architecture, Building & Planning Library",
+    "tag": "Library"
+   },
+   {
+    "name": "Dulux Gallery",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "Melbourne School of Design",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "177": {
+  "grid": "I12",
+  "building": null,
+  "inside": [
+   {
+    "name": "Baillieu Library",
+    "tag": "Library"
+   },
+   {
+    "name": "Noel Shaw Gallery",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "171": {
+  "grid": "J18",
+  "building": null,
+  "inside": [
+   {
+    "name": "Eastern Resource Centre Library",
+    "tag": "Library"
+   }
+  ]
+ },
+ "104": {
+  "grid": "M12",
+  "building": "Alan Gilbert Building",
+  "inside": [
+   {
+    "name": "Melbourne School of Health Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "105": {
+  "grid": "P13",
+  "building": "Business & Economics Building",
+  "inside": [
+   {
+    "name": "Giblin Eunson Library - Business & Education",
+    "tag": "Library"
+   },
+   {
+    "name": "Faculty of Business & Economics",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "159": {
+  "grid": "I18",
+  "building": "Arts & Cultural Building",
+  "inside": [
+   {
+    "name": "George Paton Gallery",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "Amphitheatre",
+    "tag": "Venue"
+   },
+   {
+    "name": "Guild Theatre",
+    "tag": "Venue"
+   },
+   {
+    "name": "Union Theatre",
+    "tag": "Venue"
+   }
+  ]
+ },
+ "106": {
+  "grid": "R14",
+  "building": "Law Building",
+  "inside": [
+   {
+    "name": "Law Library",
+    "tag": "Library"
+   },
+   {
+    "name": "Melbourne Law School",
+    "tag": "School / faculty"
+   },
+   {
+    "name": "Melbourne School of Government",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "148": {
+  "grid": "H12",
+  "building": "Arts West Building",
+  "inside": [
+   {
+    "name": "Arts West Gallery",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "Kathleen Fitzpatrick Theatre",
+    "tag": "Venue"
+   },
+   {
+    "name": "School of Historical & Philosophical Studies",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "139": {
+  "grid": "F12",
+  "building": "Babel Building",
+  "inside": [
+   {
+    "name": "School of Languages & Linguistics",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "113": {
+  "grid": "D15",
+  "building": "Baldwin Spencer Building",
+  "inside": []
+ },
+ "123": {
+  "grid": "D11",
+  "building": "Biosciences 1",
+  "inside": []
+ },
+ "122": {
+  "grid": "E12",
+  "building": "Biosciences 2",
+  "inside": []
+ },
+ "192": {
+  "grid": "E19",
+  "building": "David Caro (North Wing)",
+  "inside": [
+   {
+    "name": "Ed Muirhead Physics Museum",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "David Caro (South Wing)",
+    "tag": "School / faculty"
+   },
+   {
+    "name": "School of Physics",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "140": {
+  "grid": "G10",
+  "building": null,
+  "inside": [
+   {
+    "name": "Grainger Museum",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "143": {
+  "grid": "F13",
+  "building": "Biosciences 3",
+  "inside": []
+ },
+ "147": {
+  "grid": "G11",
+  "building": "Biosciences 4",
+  "inside": [
+   {
+    "name": "Tiegs Zoology Museum",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "School of BioSciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "125": {
+  "grid": "E10",
+  "building": "Building 125",
+  "inside": [
+   {
+    "name": "Melbourne Veterinary School",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "181": {
+  "grid": "K11",
+  "building": "Medical Building",
+  "inside": [
+   {
+    "name": "Harry Brookes Allen Museum of Anatomy & Pathology",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "Melbourne Medical School",
+    "tag": "School / faculty"
+   },
+   {
+    "name": "School of Biomedical Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "168": {
+  "grid": "J18",
+  "building": "Building 168",
+  "inside": []
+ },
+ "702": {
+  "grid": "J21",
+  "building": null,
+  "inside": [
+   {
+    "name": "Henry Forman Atkinson Dental Museum",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "Melbourne Dental School",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "136": {
+  "grid": "F20",
+  "building": null,
+  "inside": [
+   {
+    "name": "Ian Potter Museum of Art",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "250": {
+  "grid": "N17",
+  "building": null,
+  "inside": [
+   {
+    "name": "Medical History Museum",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "189": {
+  "grid": "J19",
+  "building": "Building 189",
+  "inside": []
+ },
+ "362": {
+  "grid": "O14",
+  "building": null,
+  "inside": [
+   {
+    "name": "MPavilion Parkville",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "165": {
+  "grid": "I17",
+  "building": "Chemical Engineering 1",
+  "inside": []
+ },
+ "167": {
+  "grid": "J17",
+  "building": "Chemical Engineering 2",
+  "inside": [
+   {
+    "name": "School of Chemical & Biomedical Engineering",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "150": {
+  "grid": "G14",
+  "building": "Old Quadrangle Building",
+  "inside": [
+   {
+    "name": "Old Quad Treasury",
+    "tag": "Gallery / museum"
+   }
+  ]
+ },
+ "153": {
+  "grid": "G16",
+  "building": "Chemistry Building (West Wing)",
+  "inside": [
+   {
+    "name": "School of Chemistry",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "290": {
+  "grid": "L21",
+  "building": null,
+  "inside": [
+   {
+    "name": "Science Gallery Melbourne",
+    "tag": "Gallery / museum"
+   },
+   {
+    "name": "School of Computing & Information Systems",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "154": {
+  "grid": "G17",
+  "building": "Chemistry Building (East Wing)",
+  "inside": []
+ },
+ "102": {
+  "grid": "J2",
+  "building": "David Penington Building",
+  "inside": []
+ },
+ "158": {
+  "grid": "I20",
+  "building": "Sidney Myer Asia Centre",
+  "inside": [
+   {
+    "name": "Carrillo Gantner Theatre",
+    "tag": "Venue"
+   },
+   {
+    "name": "Asia Institute",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "248": {
+  "grid": "M10",
+  "building": "Doherty Institute",
+  "inside": []
+ },
+ "110": {
+  "grid": "Q12",
+  "building": "The Spot",
+  "inside": [
+   {
+    "name": "Copland Theatre",
+    "tag": "Venue"
+   }
+  ]
+ },
+ "193": {
+  "grid": "I15",
+  "building": "Electrical & Electronic Engineering",
+  "inside": []
+ },
+ "134": {
+  "grid": "F19",
+  "building": "Elisabeth Murdoch Building",
+  "inside": []
+ },
+ "169": {
+  "grid": "J17",
+  "building": "Engineering Workshops",
+  "inside": []
+ },
+ "194": {
+  "grid": "H11",
+  "building": "Food & Nutrition Building",
+  "inside": []
+ },
+ "141": {
+  "grid": "H10",
+  "building": null,
+  "inside": [
+   {
+    "name": "Melba Hall Music Building",
+    "tag": "Venue"
+   }
+  ]
+ },
+ "176": {
+  "grid": "L17",
+  "building": "Infrastructure Engineering",
+  "inside": [
+   {
+    "name": "School of Electrical, Mechanical & Infrastructure Engineering",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "191": {
+  "grid": "J14",
+  "building": "John Medley Building",
+  "inside": [
+   {
+    "name": "School of Culture & Communication",
+    "tag": "School / faculty"
+   },
+   {
+    "name": "School of Social & Political Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "151": {
+  "grid": "H15",
+  "building": null,
+  "inside": [
+   {
+    "name": "Wilson Hall",
+    "tag": "Venue"
+   }
+  ]
+ },
+ "144": {
+  "grid": "I10",
+  "building": "Kenneth Myer Building",
+  "inside": []
+ },
+ "263": {
+  "grid": "U16",
+  "building": "Kwong Lee Dow Building",
+  "inside": []
+ },
+ "278": {
+  "grid": "U16",
+  "building": null,
+  "inside": [
+   {
+    "name": "Faculty of Education",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "200": {
+  "grid": "E22",
+  "building": "McCoy Building",
+  "inside": [
+   {
+    "name": "School of Geography, Earth & Atmospheric Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "149": {
+  "grid": "G13",
+  "building": "Old Arts Building",
+  "inside": [
+   {
+    "name": "Graduate School of Humanities & Social Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "170": {
+  "grid": "L17",
+  "building": "Mechanical Engineering",
+  "inside": []
+ },
+ "202": {
+  "grid": "P16",
+  "building": null,
+  "inside": [
+   {
+    "name": "Melbourne Business School",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "401": {
+  "grid": "H3",
+  "building": "Nancy Millis Building",
+  "inside": []
+ },
+ "142": {
+  "grid": "E10",
+  "building": "Old Agriculture Building",
+  "inside": [
+   {
+    "name": "School of Agriculture, Food & Ecosystem Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "173": {
+  "grid": "K16",
+  "building": "Old Engineering School",
+  "inside": []
+ },
+ "155": {
+  "grid": "G18",
+  "building": "Old Geology Building (North Wing)",
+  "inside": []
+ },
+ "156": {
+  "grid": "H18",
+  "building": "Old Geology Building (South Wing)",
+  "inside": []
+ },
+ "183": {
+  "grid": "K11",
+  "building": "Old Howard Florey Laboratories",
+  "inside": []
+ },
+ "379": {
+  "grid": "O17",
+  "building": null,
+  "inside": [
+   {
+    "name": "Melbourne School of Population & Global Health",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "115": {
+  "grid": "E17",
+  "building": "Redmond Barry Building",
+  "inside": [
+   {
+    "name": "Melbourne School of Psychological Sciences",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "166": {
+  "grid": "J16",
+  "building": "Old Metallurgy Building",
+  "inside": []
+ },
+ "184": {
+  "grid": "J10",
+  "building": "Old Microbiology Building",
+  "inside": []
+ },
+ "128": {
+  "grid": "F14",
+  "building": "Old Physics Building",
+  "inside": []
+ },
+ "160": {
+  "grid": "G19",
+  "building": "Peter Hall Building",
+  "inside": [
+   {
+    "name": "School of Mathematics & Statistics",
+    "tag": "School / faculty"
+   }
+  ]
+ },
+ "344": {
+  "grid": "H22",
+  "building": "Peter McPhee Centre",
+  "inside": []
+ },
+ "152": {
+  "grid": "F15",
+  "building": "Raymond Priestley Building",
+  "inside": []
+ },
+ "403": {
+  "grid": "G2",
+  "building": "Ruth Bishop Building",
+  "inside": []
+ },
+ "162": {
+  "grid": "I19",
+  "building": "Student Pavilion",
+  "inside": []
+ },
+ "201": {
+  "grid": "F22",
+  "building": "Thomas Cherry Building",
+  "inside": []
+ },
+ "163": {
+  "grid": "I16",
+  "building": "Walter Boas Building",
+  "inside": []
+ }
+}
