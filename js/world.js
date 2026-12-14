@@ -1,7 +1,8 @@
 // Builds the 3D campus from the compact JSON data and answers spatial queries
 // (collision, nearest building, camera occlusion).
 import * as THREE from 'three';
-import { facadeTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
+import { StreetLife } from './street.js';
+import { facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
 
 const CHUNK = 250;
 const CELL = 16;
@@ -78,7 +79,7 @@ function addCap(acc, outer, holes, y, uvScale, color) {
   }
 }
 
-function addWalls(acc, ring, y0, y1, color, uOff = 0) {
+function addWalls(acc, ring, y0, y1, color, uOff = 0, vScale = 7, vOff = 0, aoBase = true) {
   const n = ring.length / 2;
   let along = uOff;
   for (let i = 0; i < n; i++) {
@@ -91,15 +92,51 @@ function addWalls(acc, ring, y0, y1, color, uOff = 0) {
     const nx = dz / len, nz = -dx / len;
     const u0 = along / 8, u1 = (along + len) / 8;
     along += len;
-    const v0 = y0 / 7, v1 = y1 / 7;
+    const v0 = (y0 - vOff) / vScale, v1 = (y1 - vOff) / vScale;
     const quad = [[ax, y0, az, u0, v0], [bx, y1, bz, u1, v1], [bx, y0, bz, u1, v0], [ax, y0, az, u0, v0], [ax, y1, az, u0, v1], [bx, y1, bz, u1, v1]];
     for (const [x, y, z, u, v] of quad) {
       acc.p.push(x, y, z); acc.n.push(nx, 0, nz); acc.uv.push(u, v);
-      const ao = y <= y0 + 0.01 ? 0.72 : 1.0;
+      const ao = aoBase && y <= y0 + 0.01 ? 0.72 : 1.0;
       acc.c.push(color.r * ao, color.g * ao, color.b * ao);
     }
   }
 }
+
+// Outward offset of a closed ring by d metres (mitred, clamped at sharp corners).
+function offsetRing(ring, d) {
+  const n = ring.length / 2;
+  let a2 = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; a2 += ring[i * 2] * ring[j * 2 + 1] - ring[j * 2] * ring[i * 2 + 1]; }
+  const sgn = a2 > 0 ? -1 : 1;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const p = (i - 1 + n) % n, q = (i + 1) % n;
+    const x = ring[i * 2], z = ring[i * 2 + 1];
+    let ax = x - ring[p * 2], az = z - ring[p * 2 + 1], bx = ring[q * 2] - x, bz = ring[q * 2 + 1] - z;
+    const la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+    ax /= la; az /= la; bx /= lb; bz /= lb;
+    let nx = (az + bz), nz = -(ax + bx);
+    const ln = Math.hypot(nx, nz) || 1; nx /= ln; nz /= ln;
+    const cos = Math.max(0.35, nx * az - nz * ax);
+    out.push(x + sgn * nx * d / cos, z + sgn * nz * d / cos);
+  }
+  return out;
+}
+function reverseRing(r) {
+  const o = [];
+  for (let i = r.length - 2; i >= 0; i -= 2) o.push(r[i], r[i + 1]);
+  return o;
+}
+
+// Landmarks get hand-drawn facades (name prefix -> style).
+const LANDMARKS = [
+  [/^Little Hall/i, 'brickgrid'],
+  [/^(Old Quadrangle|Old Arts|Ormond College Main|Newman College|Newman Chapel|Trinity College(?! Foundation)|Queen's College|Janet Clarke)/i, 'gothic'],
+  [/^(Old Physics|Chemistry Building|Grainger Museum|Old Geology|Old Metallurgy|Old Engineering|Medical Building|Babel)/i, 'heritage'],
+  [/^Arts West/i, 'fins'],
+  [/^(Melbourne Connect|Student Pavilion)/i, 'timber'],
+];
+const WHITE = new THREE.Color(0.97, 0.97, 0.97);
 
 function ribbon(acc, pts, w, y, vScale, uAcross = 1) {
   const n = pts.length / 2;
@@ -325,9 +362,32 @@ export class World {
         addWalls((ch.walls.util ||= new Acc()), b.p, y - 0.35, y, col);
       } else {
         const uOff = r() * 8;
-        addWalls((ch.walls[kind] ||= new Acc()), b.p, y0, h, col, uOff);
-        for (const hole of b.o || []) addWalls(ch.walls[kind], hole, y0, h, col, uOff);
+        const lm = b.n ? LANDMARKS.find(([re]) => re.test(b.n)) : null;
+        const style = lm ? 'lm_' + lm[1] : kind;
+        const wc = lm ? WHITE : col;
+        // ground-floor band: shopfronts, lobbies, stone plinths
+        let gf = null;
+        if (y0 < 0.5 && h >= 7 && kind !== 'util' && (!lm || lm[1] === 'brickgrid')) {
+          gf = lm ? 'brick' : kind === 'res' ? 'res' : kind === 'uni' || kind === 'civic' ? 'uni' : (kind === 'com' || h >= 9) ? 'shop' : null;
+        }
+        const GF = 4.2;
+        const wy0 = gf ? GF : y0;
+        if (gf) {
+          addWalls((ch.walls['gf_' + gf] ||= new Acc()), b.p, 0, GF, lm ? WHITE : col, uOff, GF, 0, true);
+          for (const hole of b.o || []) addWalls(ch.walls['gf_' + gf], hole, 0, GF, lm ? WHITE : col, uOff, GF, 0, true);
+        }
+        addWalls((ch.walls[style] ||= new Acc()), b.p, wy0, h, wc, uOff, 7, 0, !gf);
+        for (const hole of b.o || []) addWalls(ch.walls[style], hole, wy0, h, wc, uOff, 7, 0, !gf);
         addCap(ch.roof, b.p, b.o, h, 6, roofCol);
+        // cornice / parapet: a slightly projecting band with a capping
+        if (h >= 6 && b.p.length <= 400) {
+          const cc = (lm ? new THREE.Color('#e7dfcf') : col.clone().lerp(WHITE, 0.45));
+          const off = offsetRing(b.p, h > 20 ? 0.32 : 0.22);
+          const top = h + (h > 20 ? 0.7 : 0.45);
+          addWalls(ch.roof, off, h - (h > 20 ? 0.6 : 0.4), top, cc, 0, 7, 0, false);
+          addWalls(ch.roof, reverseRing(b.p), h, top, cc.clone().multiplyScalar(0.8), 0, 7, 0, false);
+          addCap(ch.roof, off, [b.p], top, 6, cc);
+        }
         if (y0 > 0.5) addCap(ch.roof, b.p, b.o, y0, 6, col); // underside of overhang (approx)
         if (y0 < 3) {
           const rings = [b.p, ...(b.o || [])];
@@ -345,10 +405,14 @@ export class World {
       if (i % 800 === 0) { progress(0.35 + 0.35 * (i / d.buildings.length), 'Raising buildings'); await tick(); }
     }
     const wallMats = {};
-    for (const k of kinds) {
+    const styles = new Set();
+    for (const [, c] of chunks) for (const k in c.walls) styles.add(k);
+    for (const k of styles) {
+      const map = k.startsWith('lm_') ? landmarkTexture(k.slice(3)) : k.startsWith('gf_') ? groundFloorTexture(k.slice(3)) : facadeTexture(k);
+      const glassy = k === 'com' || k === 'lm_timber';
       const m = new THREE.MeshStandardMaterial({
-        map: facadeTexture(k), vertexColors: true,
-        roughness: k === 'com' ? 0.3 : 0.85, metalness: k === 'com' ? 0.3 : 0.0, envMap: k === 'com' ? window.__envMap : null, envMapIntensity: 0.9,
+        map, bumpMap: map, bumpScale: 1.2, vertexColors: true,
+        roughness: glassy ? 0.3 : 0.85, metalness: glassy ? 0.3 : 0.0, envMap: glassy ? window.__envMap : null, envMapIntensity: 0.9,
       });
       // Tint only the wall, not the glass: windows are the bluish texels of the facade texture.
       m.onBeforeCompile = (sh) => {
@@ -384,6 +448,9 @@ export class World {
     // ---------- trees ----------
     progress(0.75, 'Growing trees');
     this.buildTrees();
+    await tick();
+    progress(0.82, 'Lighting streets');
+    this.street = new StreetLife(this, this.mobile);
     await tick();
 
     // ---------- POIs, stops ----------

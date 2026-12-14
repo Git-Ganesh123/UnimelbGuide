@@ -33,9 +33,11 @@ Starting uni is overwhelming. Which building is "Arts West"? Where's the nearest
 | 🚶 **First or third person** | Switch any time with **V**. Smooth camera that ducks under trees and won't clip through walls. |
 | 🎮 **Keyboard, mouse and touch** | WASD *and* arrow keys, drag to look, on-screen joystick plus Run and Jump buttons on phones and tablets. |
 | 🛒 **Student essentials nearby** | 1,000+ markers for 7-Elevens and convenience stores, supermarkets, cafes, restaurants, pharmacies, ATMs, post offices, libraries, gyms and toilets. Filter them, see distance and walking time, and set one as your destination. |
-| 🧭 **Wayfinding** | Compass, north-up minimap, a full-screen pannable campus map with street names, a destination beacon, and teleport. |
+| 🔵 **Walking directions** | Pick any building, residence, shop or stop and a blue line with moving arrows leads you there along real footpaths. It re-routes as you walk and also shows on the minimap and campus map. |
+| 🧭 **Wayfinding** | Compass, north-up minimap, a full-screen pannable campus map with street names, a destination beacon, walking time and teleport. |
 | 🏫 **Campus directory built in** | Walk up to a building and the card tells you its number, map grid and what's inside (schools, libraries, theatres, galleries), taken from the official Parkville campus map. |
-| 🚋 **Living world** | Trams glide along the real tram lines, students wander the footpaths, clouds drift across a blue sky. |
+| 🏗️ **Detailed buildings** | Shopfront and lobby ground floors, cornices, and hand-drawn facades for landmarks such as Little Hall, the Old Quad, Old Arts, Arts West and Melbourne Connect. |
+| 🚋 **Living world** | Trams glide along the real tram lines, cars drive on the left and stop for you, students with faces, hairstyles and backpacks wander the footpaths, and street lamps line the roads. |
 | 📱 **Runs anywhere** | Plain static site. Works on desktop and mobile browsers with WebGL. |
 
 <table>
@@ -55,6 +57,7 @@ Starting uni is overwhelming. Which building is "Arts West"? Where's the nearest
 |---|---|---|
 | Walk | `W` `A` `S` `D` or `↑` `←` `↓` `→` | Left-thumb joystick |
 | Run | hold `Shift` | **Run** button |
+| Walking speed (0.5× to 3×) | `[` / `]` (or `-` / `+`), or the − / + buttons | − / + buttons |
 | Look around | drag with the mouse | drag on the right half of the screen |
 | Turn (keyboard only) | `Q` / `E` | |
 | Jump | `Space` | **Jump** button |
@@ -130,7 +133,9 @@ index.html          start screen, HUD, panels
 css/style.css       UI styles
 js/main.js          renderer, sky, player, camera, input, UI wiring
 js/world.js         builds the 3D campus, collision and spatial queries
-js/character.js     stylised people + walk cycle
+js/character.js     jointed people (faces, hair, clothes) + walk cycle
+js/route.js         A* walking directions and the blue route line
+js/street.js        street lamps and traffic
 js/npcs.js          pedestrians on the footpath network
 js/map.js           minimap and full-screen map
 js/textures.js      procedural facades, ground, icons, labels
@@ -144,7 +149,7 @@ vendor/             three.js r170 (MIT)
 - Building interiors for key spots (Baillieu Library, Arts West, Union House)
 - Day/night cycle and weather
 - Guided "first day" tours (enrolment, Stop 1 → Student Pavilion → library)
-- Cars and buses on the road network
+- Buses on the road network
 
 ## Credits & licence
 

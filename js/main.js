@@ -621,6 +621,26 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') $('#btnNearby').click();
   if (e.code === 'Escape') { if (!$('#mapView').hidden || !$('#nearby').hidden) closePanels(); else openMenu(); }
 });
+// walking speed multiplier (saved between visits)
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
+state.speedMul = (() => { const v = parseFloat(localStorage.getItem('walkSpeed')); return SPEEDS.includes(v) ? v : 1; })();
+function setSpeed(step) {
+  const i = Math.max(0, Math.min(SPEEDS.length - 1, SPEEDS.indexOf(state.speedMul) + step));
+  state.speedMul = SPEEDS[i];
+  try { localStorage.setItem('walkSpeed', String(state.speedMul)); } catch (e) { /* private mode */ }
+  $('#spdVal').textContent = state.speedMul + '×';
+  $('#spdDown').disabled = i === 0;
+  $('#spdUp').disabled = i === SPEEDS.length - 1;
+  if (step) toast('Walk speed ' + state.speedMul + '×');
+}
+setSpeed(0);
+$('#spdDown').onclick = () => setSpeed(-1);
+$('#spdUp').onclick = () => setSpeed(1);
+addEventListener('keydown', (e) => {
+  if (!state.playing || e.target.tagName === 'INPUT') return;
+  if (e.code === 'BracketLeft' || e.code === 'Minus' || e.code === 'NumpadSubtract') setSpeed(-1);
+  if (e.code === 'BracketRight' || e.code === 'Equal' || e.code === 'NumpadAdd') setSpeed(1);
+});
 addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys.delete(k); });
 addEventListener('blur', () => keys.clear());
 
@@ -690,7 +710,7 @@ function updatePlayer(dt) {
   if (joy.id !== null) { f = -joy.y; s = joy.x; }
   const mag = Math.min(1, Math.hypot(f, s));
   const running = keys.has('run') || state.run;
-  const target = mag * (running ? 7.5 : 3.4);
+  const target = mag * (running ? 7.5 : 3.4) * state.speedMul;
   state.speed += (target - state.speed) * Math.min(1, dt * 10);
   if (mag > 0.05 && !state.hasMoved) {
     state.hasMoved = true;
@@ -837,6 +857,7 @@ function frame() {
       if (routeT <= 0) { routeT = 0.4; updateRoute(false); }
       routeLine.update(dt);
       state.crowd.update(dt, state.pos.x, state.pos.z);
+      state.world.street.update(dt, state.pos.x, state.pos.z, state.crowd.people);
       state.world.update(dt, state.pos, camera);
     } else {
       flyT += dt;
@@ -847,6 +868,7 @@ function frame() {
       tmpV.set(fx, 0, fz);
       state.world.update(dt, tmpV, camera);
       if (state.crowd) state.crowd.update(dt, fx, fz);
+      state.world.street.update(dt, fx, fz, null);
     }
   }
   const focus = state.playing ? state.pos : (state.spawn ? tmpV : new THREE.Vector3());

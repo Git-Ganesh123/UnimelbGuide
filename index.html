@@ -92,6 +92,12 @@
     <button id="btnMenu" title="Change start (Esc)"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg><span>Menu</span></button>
   </nav>
 
+  <div id="speedCtl" class="speedctl" role="group" aria-label="Walking speed">
+    <button id="spdDown" aria-label="Walk slower" title="Slower ( [ or - )">&minus;</button>
+    <div class="spdval"><small>Walk speed</small><b id="spdVal">1&times;</b></div>
+    <button id="spdUp" aria-label="Walk faster" title="Faster ( ] or + )">+</button>
+  </div>
+
   <canvas id="minimap" width="200" height="200" aria-label="Minimap"></canvas>
 
   <div id="moveHint" class="movehint" hidden aria-live="polite">
@@ -109,7 +115,7 @@
   </div>
 
   <div id="hint" class="hint">
-    <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>V</b> view · <b>M</b> map · <b>N</b> nearby
+    <b>WASD</b> or <b>arrows</b> to walk · <b>Shift</b> run · <b>drag</b> to look · <b>Space</b> jump · <b>[ ]</b> speed · <b>V</b> view · <b>M</b> map · <b>N</b> nearby
   </div>
 
   <div id="joyZone"><div id="joy"><i></i></div></div>

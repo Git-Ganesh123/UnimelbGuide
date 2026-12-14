@@ -100,6 +100,159 @@ export function facadeTexture(kind) {
   return t;
 }
 
+// ---------- landmark facades (same 8 m x 7 m tile, drawn in their own colours) ----------
+function brick(x, ox, oy, w, h, base = '#9a4b34') {
+  x.fillStyle = base; x.fillRect(ox, oy, w, h);
+  for (let r = 0, y = oy; y < oy + h; y += 5, r++) {
+    for (let bx = ox - (r % 2) * 6; bx < ox + w; bx += 12) {
+      const k = 0.85 + Math.random() * 0.3;
+      const c = new THREE.Color(base).multiplyScalar(k);
+      x.fillStyle = '#' + c.getHexString(); x.fillRect(bx + 0.5, y + 0.5, 11, 4);
+    }
+  }
+}
+
+export function landmarkTexture(style) {
+  const key = 'lm-' + style;
+  if (cache.has(key)) return cache.get(key);
+  const W = 256, H = 224;
+  const [c, x] = canvas(W, H);
+  const glass = (gx, gy, gw, gh, tint = '#5d7a99') => {
+    const g = x.createLinearGradient(gx, gy, gx + gw, gy + gh);
+    g.addColorStop(0, '#9cc3e6'); g.addColorStop(0.5, tint); g.addColorStop(1, '#bcd9f2');
+    x.fillStyle = g; x.fillRect(gx, gy, gw, gh);
+  };
+  if (style === 'brickgrid') {
+    // Little Hall: light precast grid frame, deep-set windows, slim vertical fins
+    x.fillStyle = '#e8e2d6'; x.fillRect(0, 0, W, H); noise(x, W, H, 2500, 0.06);
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 4; bx++) {
+      const ox = bx * 64, oy = fy * 112;
+      x.fillStyle = '#bfb6a6'; x.fillRect(ox + 8, oy + 12, 48, 88); // reveal shadow
+      glass(ox + 12, oy + 16, 42, 82, '#4f6f8f');
+      x.fillStyle = 'rgba(30,30,30,0.55)'; x.fillRect(ox + 12, oy + 16, 42, 5);
+      x.fillStyle = '#d9d1c2'; x.fillRect(ox + 31, oy + 16, 3, 82);
+      x.fillStyle = '#c96f3f'; x.fillRect(ox + 58, oy + 6, 4, 100); // terracotta fin
+      x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(ox + 62, oy + 6, 2, 100);
+    }
+    x.fillStyle = '#d4ccbd'; x.fillRect(0, 104, W, 8); x.fillRect(0, 216, W, 8);
+  } else if (style === 'gothic') {
+    // sandstone Gothic Revival: ashlar blocks, pointed-arch windows with tracery
+    x.fillStyle = '#d9c7a1'; x.fillRect(0, 0, W, H);
+    for (let y = 0, r = 0; y < H; y += 14, r++) for (let bx = -(r % 2) * 20; bx < W; bx += 40) {
+      x.fillStyle = `rgba(${120 + Math.random() * 40},${100 + Math.random() * 30},70,${0.08 + Math.random() * 0.1})`; x.fillRect(bx + 1, y + 1, 38, 12);
+    }
+    noise(x, W, H, 3000, 0.08);
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 2; bx++) {
+      const ox = bx * 128, oy = fy * 112, wx = ox + 40, ww = 48, wy = oy + 30, wh = 70;
+      x.fillStyle = '#c4ae86';
+      x.beginPath(); x.moveTo(wx - 7, wy + wh + 4); x.lineTo(wx - 7, wy + 18); x.quadraticCurveTo(wx - 7, wy - 14, wx + ww / 2, wy - 22); x.quadraticCurveTo(wx + ww + 7, wy - 14, wx + ww + 7, wy + 18); x.lineTo(wx + ww + 7, wy + wh + 4); x.fill();
+      x.save(); x.beginPath(); x.moveTo(wx, wy + wh); x.lineTo(wx, wy + 18); x.quadraticCurveTo(wx, wy - 6, wx + ww / 2, wy - 14); x.quadraticCurveTo(wx + ww, wy - 6, wx + ww, wy + 18); x.lineTo(wx + ww, wy + wh); x.closePath(); x.clip();
+      glass(wx, wy - 16, ww, wh + 18, '#4d6a86'); x.restore();
+      x.fillStyle = '#c4ae86'; x.fillRect(wx + ww / 2 - 2, wy - 10, 4, wh + 10); x.fillRect(wx, wy + 30, ww, 3);
+      x.fillStyle = 'rgba(70,50,30,0.35)'; x.fillRect(wx - 10, wy + wh + 4, ww + 20, 5);
+      // buttress
+      x.fillStyle = 'rgba(90,70,40,0.18)'; x.fillRect(ox, oy, 10, 112);
+    }
+    x.fillStyle = 'rgba(90,70,40,0.25)'; x.fillRect(0, 108, W, 5);
+  } else if (style === 'heritage') {
+    // red-brick Victorian/Edwardian with arched windows and render bands
+    brick(x, 0, 0, W, H, '#a5573c');
+    for (let fy = 0; fy < 2; fy++) for (let bx = 0; bx < 2; bx++) {
+      const ox = bx * 128, oy = fy * 112, wx = ox + 38, ww = 52, wy = oy + 30, wh = 64;
+      x.fillStyle = '#efe6d2';
+      x.beginPath(); x.arc(wx + ww / 2, wy, ww / 2 + 6, Math.PI, 0); x.fill(); x.fillRect(wx - 6, wy + wh, ww + 12, 6);
+      glass(wx, wy, ww, wh, '#4e6a86');
+      x.save(); x.beginPath(); x.arc(wx + ww / 2, wy, ww / 2, Math.PI, 0); x.clip(); glass(wx, wy - ww / 2, ww, ww / 2, '#4e6a86'); x.restore();
+      x.fillStyle = '#efe6d2'; x.fillRect(wx + ww / 2 - 2, wy - ww / 2, 4, wh + ww / 2); x.fillRect(wx, wy + 22, ww, 3);
+    }
+    x.fillStyle = '#efe6d2'; x.fillRect(0, 106, W, 6);
+  } else if (style === 'fins') {
+    // Arts West: white frame with a rhythm of coloured vertical fins
+    x.fillStyle = '#f3f1ec'; x.fillRect(0, 0, W, H);
+    glass(0, 14, W, 84, '#58799b'); glass(0, 126, W, 84, '#58799b');
+    const cols = ['#e8e4dc', '#c9b49a', '#e8e4dc', '#9fb6c9', '#e8e4dc', '#d9c27f', '#e8e4dc', '#b9c9a8'];
+    for (let i = 0; i < 16; i++) {
+      x.fillStyle = cols[i % cols.length]; x.fillRect(i * 16 + 2, 0, 7, H);
+      x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(i * 16 + 9, 0, 2, H);
+    }
+    x.fillStyle = '#f3f1ec'; x.fillRect(0, 98, W, 28); x.fillRect(0, 210, W, 14);
+  } else if (style === 'timber') {
+    // Melbourne Connect / Student Pavilion: glazing behind warm timber-look battens
+    glass(0, 0, W, H, '#6a8db2');
+    x.fillStyle = 'rgba(255,255,255,0.85)'; x.fillRect(0, 104, W, 8); x.fillRect(0, 216, W, 8);
+    for (let i = 0; i < 20; i++) {
+      const g = x.createLinearGradient(i * 13, 0, i * 13 + 6, 0);
+      g.addColorStop(0, '#b77a45'); g.addColorStop(1, '#8d5a30');
+      x.fillStyle = g; x.fillRect(i * 13 + 3, 0, 5, H);
+    }
+  }
+  const t = tex(c);
+  cache.set(key, t);
+  return t;
+}
+
+// Ground floor band: one tile = 8 m wide x 4.2 m tall.
+export function groundFloorTexture(kind) {
+  const key = 'gf-' + kind;
+  if (cache.has(key)) return cache.get(key);
+  const W = 256, H = 136;
+  const [c, x] = canvas(W, H);
+  const glass = (gx, gy, gw, gh, tint = '#6283a6') => {
+    const g = x.createLinearGradient(gx, gy, gx + gw * 0.6, gy + gh);
+    g.addColorStop(0, '#a9cbe8'); g.addColorStop(0.55, tint); g.addColorStop(1, '#8fb2d2');
+    x.fillStyle = g; x.fillRect(gx, gy, gw, gh);
+  };
+  x.fillStyle = '#f1ede6'; x.fillRect(0, 0, W, H); noise(x, W, H, 1500, 0.06);
+  if (kind === 'shop') {
+    for (let b = 0; b < 2; b++) {
+      const ox = b * 128;
+      x.fillStyle = '#454b54'; x.fillRect(ox + 8, 34, 112, 102);
+      glass(ox + 12, 40, 104, 92);
+      x.fillStyle = '#454b54'; x.fillRect(ox + 74, 40, 4, 92); x.fillRect(ox + 12, 112, 62, 3);
+      // door
+      x.fillStyle = 'rgba(20,24,30,0.35)'; x.fillRect(ox + 82, 50, 30, 82);
+      // awning / signage band (white so the wall tint colours it)
+      x.fillStyle = '#ffffff'; x.fillRect(ox + 4, 14, 120, 16);
+      x.fillStyle = 'rgba(0,0,0,0.22)'; x.fillRect(ox + 4, 30, 120, 4);
+      x.fillStyle = 'rgba(0,0,0,0.5)'; for (let k = 0; k < 6; k++) x.fillRect(ox + 20 + k * 9, 19, 6, 6);
+    }
+  } else if (kind === 'uni') {
+    x.fillStyle = '#cfc8ba'; x.fillRect(0, 118, W, 18);
+    for (let b = 0; b < 2; b++) {
+      const ox = b * 128;
+      x.fillStyle = '#d8d1c3'; x.fillRect(ox + 14, 18, 100, 102);
+      glass(ox + 20, 24, 88, 96);
+      x.fillStyle = '#e9e3d6'; x.fillRect(ox + 62, 24, 4, 96); x.fillRect(ox + 20, 60, 88, 3);
+    }
+    x.fillStyle = 'rgba(0,0,0,0.15)'; x.fillRect(0, 0, W, 6);
+  } else if (kind === 'res') {
+    for (let b = 0; b < 2; b++) {
+      const ox = b * 128;
+      if (b === 0) {
+        x.fillStyle = '#30343a'; x.fillRect(ox + 20, 30, 88, 106);
+        glass(ox + 24, 34, 80, 102, '#56708c');
+        x.fillStyle = '#30343a'; x.fillRect(ox + 62, 34, 4, 102);
+        x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(ox + 10, 20, 108, 8);
+      } else {
+        glass(ox + 30, 36, 68, 56, '#5a7590');
+        x.fillStyle = 'rgba(0,0,0,0.2)'; x.fillRect(ox + 26, 92, 76, 4);
+      }
+    }
+  } else if (kind === 'brick') {
+    brick(x, 0, 0, W, H, '#8e4a33');
+    for (let b = 0; b < 4; b++) {
+      const ox = b * 64;
+      x.fillStyle = '#5b2f22'; x.fillRect(ox + 8, 24, 48, 112);
+      glass(ox + 11, 27, 42, 109, '#4a6584');
+      x.fillStyle = '#2d2f33'; x.fillRect(ox + 31, 27, 3, 109);
+    }
+    x.fillStyle = '#d7cfc0'; x.fillRect(0, 0, W, 8);
+  }
+  const t = tex(c);
+  cache.set(key, t);
+  return t;
+}
+
 export function groundTexture(kind) {
   const key = 'ground-' + kind;
   if (cache.has(key)) return cache.get(key);

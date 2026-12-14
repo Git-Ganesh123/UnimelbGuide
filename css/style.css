@@ -182,3 +182,14 @@ body.touch .movehint .mh-touch { display: block; margin: 0; }
 @keyframes kcPulse { 0%, 70%, 100% { transform: none; box-shadow: 0 3px 0 #9fb0d6; } 80% { transform: translateY(2px); box-shadow: 0 1px 0 #9fb0d6; background: #ffd9d1; } }
 @keyframes mhIn { from { opacity: 0; transform: translate(-50%, 12px); } }
 @media (prefers-reduced-motion: reduce) { .movehint, .movehint .kc { animation: none; } }
+
+/* walking speed */
+.speedctl { position: absolute; right: 30px; bottom: 232px; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(11,31,77,.85); color: #fff; box-shadow: 0 6px 18px rgba(8,20,60,.25); }
+.speedctl button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font: 800 18px Archivo, Arial, sans-serif; cursor: pointer; }
+.speedctl button:hover { background: var(--accent); }
+.speedctl button:disabled { opacity: .35; cursor: default; background: rgba(255,255,255,.14); }
+.speedctl .spdval { min-width: 74px; text-align: center; line-height: 1.05; }
+.speedctl small { display: block; font-size: 10px; opacity: .75; letter-spacing: .02em; }
+.speedctl b { font-size: 15px; }
+body.touch .speedctl { right: 10px; bottom: 178px; transform: scale(.9); transform-origin: right bottom; }
+body.touch #touchBtns { bottom: 236px; }
