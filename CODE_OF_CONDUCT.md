@@ -4,7 +4,7 @@ This project adopts the [Contributor Covenant, version 2.1](https://www.contribu
 
 ## Our pledge
 
-We want this to be a welcoming, harassment-free project for everyone, whatever their experience level, age, body size, disability, ethnicity, gender identity and expression, nationality, personal appearance, race, religion, or sexual identity and orientation. Many contributors are students making their first open source contribution, so be patient and kind.
+We want this to be a welcoming, harassment-free project for everyone, whatever their experience level, age, body size, disability, ethnicity, gender identity and expression, nationality, personal appearance, race, religion, or sexual identity and orientation. Many contributors are students making their first contribution to a public project, so be patient and kind.
 
 ## Expected behaviour
 

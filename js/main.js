@@ -6,6 +6,8 @@ import { makePerson, animatePerson, randomLook, SHIRT } from './character.js';
 import { Router, RouteLine, routeProgress } from './route.js';
 import { CampusMap } from './map.js';
 import { POI_CATS, drawGlyph } from './textures.js';
+import { initTimetable } from './timetable.js';
+import { infoFor } from './info.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -153,7 +155,7 @@ function setLoading(frac, text) {
 
 let directory = {};
 let community = null;
-const CATS = new Set(['convenience', 'supermarket', 'food', 'fastfood', 'cafe', 'pharmacy', 'health', 'atm', 'post', 'library', 'books', 'gym', 'bar', 'police', 'toilets']);
+const CATS = new Set(['convenience', 'supermarket', 'food', 'fastfood', 'cafe', 'pharmacy', 'health', 'atm', 'post', 'library', 'books', 'gym', 'bar', 'police', 'toilets', 'park']);
 
 // Merge data/community.json (places, start points and notes added by contributors) into a campus.
 async function mergeCommunity(id, data) {
@@ -385,12 +387,15 @@ $('#wpClear').onclick = () => setWaypoint(null);
 function closePanels() {
   $('#nearby').hidden = true;
   $('#mapView').hidden = true;
+  $('#timetable').hidden = true;
+  $('#about').hidden = true;
+  $('#btnTimetable').classList.remove('on');
   $('#btnNearby').classList.remove('on');
   $('#btnMap').classList.remove('on');
 }
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-close]');
-  if (c) { $('#' + c.dataset.close).hidden = true; $('#btnNearby').classList.remove('on'); $('#btnMap').classList.remove('on'); }
+  if (c) { $('#' + c.dataset.close).hidden = true; for (const b of ['#btnNearby', '#btnMap', '#btnTimetable']) $(b).classList.remove('on'); }
 });
 
 function toggleView() {
@@ -403,10 +408,32 @@ $('#btnView').onclick = toggleView;
 $('#btnMenu').onclick = openMenu;
 $('#btnNearby').onclick = () => { const open = $('#nearby').hidden; closePanels(); if (open) { $('#nearby').hidden = false; $('#btnNearby').classList.add('on'); renderNearby(); } };
 $('#btnMap').onclick = () => { const open = $('#mapView').hidden; closePanels(); if (open) openBigMap(); };
+// ---------------------------------------------------------------- drive your own car
+function setDriving(on) {
+  state.driving = on;
+  $('#btnDrive').classList.toggle('on', on);
+  $('#btnDrive').querySelector('span').textContent = on ? 'Walk' : 'Drive';
+  if (on && !state.myCar) {
+    const g = state.world.street.carGeo;
+    state.myCar = new THREE.Group();
+    const body = new THREE.Mesh(g.body, new THREE.MeshStandardMaterial({ color: '#0b4ea2', roughness: 0.35, metalness: 0.4 }));
+    const dark = new THREE.Mesh(g.dark, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.2 }));
+    body.castShadow = dark.castShadow = true;
+    state.myCar.add(body, dark);
+    scene.add(state.myCar);
+  }
+  if (state.myCar) state.myCar.visible = on;
+  state.dist = on ? 9.5 : 6.5;
+  toast(on ? 'Driving: same controls, a bit faster. Keep left!' : 'Back on foot');
+}
+$('#btnDrive').onclick = () => setDriving(!state.driving);
+
+const timetable = initTimetable({ $, state, setWaypoint, toast, closePanels, touch });
+$('#btnTimetable').onclick = () => { const open = $('#timetable').hidden; closePanels(); if (open) { timetable.open(); $('#btnTimetable').classList.add('on'); } };
 $('#minimap').onclick = () => { closePanels(); openBigMap(); };
 
 // ---------------------------------------------------------------- nearby drawer
-const CHIP_ORDER = ['convenience', 'supermarket', 'food', 'cafe', 'fastfood', 'pharmacy', 'atm', 'post', 'library', 'books', 'gym', 'health', 'bar', 'toilets', 'police'];
+const CHIP_ORDER = ['convenience', 'supermarket', 'food', 'cafe', 'fastfood', 'pharmacy', 'atm', 'post', 'library', 'books', 'park', 'gym', 'health', 'bar', 'toilets', 'police'];
 let nearCat = null;
 {
   const chips = $('#chips');
@@ -617,13 +644,15 @@ $('#mapTeleport').onclick = () => {
 // ---------------------------------------------------------------- input
 const KEYMAP = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyQ: 'tl', KeyE: 'tr', Space: 'jump' };
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (!state.playing) { if (e.code === 'Enter' && !$('#startBtn').disabled) startSim(); return; }
   const k = KEYMAP[e.code];
   if (k) { keys.add(k); e.preventDefault(); }
   if (e.code === 'KeyV') toggleView();
   if (e.code === 'KeyM') $('#btnMap').click();
   if (e.code === 'KeyN') $('#btnNearby').click();
+  if (e.code === 'KeyT') $('#btnTimetable').click();
+  if (e.code === 'KeyC') $('#btnDrive').click();
   if (e.code === 'Escape') { if (!$('#mapView').hidden || !$('#nearby').hidden) closePanels(); else openMenu(); }
 });
 // walking speed multiplier (saved between visits)
@@ -715,7 +744,7 @@ function updatePlayer(dt) {
   if (joy.id !== null) { f = -joy.y; s = joy.x; }
   const mag = Math.min(1, Math.hypot(f, s));
   const running = keys.has('run') || state.run;
-  const target = mag * (running ? 7.5 : 3.4) * state.speedMul;
+  const target = mag * (running ? 7.5 : 3.4) * state.speedMul * (state.driving ? 2.2 : 1);
   state.speed += (target - state.speed) * Math.min(1, dt * 10);
   if (mag > 0.05 && !state.hasMoved) {
     state.hasMoved = true;
@@ -734,24 +763,25 @@ function updatePlayer(dt) {
     const n = Math.ceil(step / 0.25);
     for (let i = 0; i < n; i++) {
       state.pos.x += (mx * step) / n; state.pos.z += (mz * step) / n;
-      w.collide(state.pos, 0.38);
+      w.collide(state.pos, state.driving ? 1.1 : 0.38);
     }
     const desired = Math.atan2(mx, mz);
     let dy = desired - state.modelYaw;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-    state.modelYaw += dy * Math.min(1, dt * 12);
+    state.modelYaw += dy * Math.min(1, dt * (state.driving ? 4 : 12));
   }
   const [x0, z0, x1, z1] = state.data.bounds;
   state.pos.x = Math.max(x0 + 5, Math.min(x1 - 5, state.pos.x));
   state.pos.z = Math.max(z0 + 5, Math.min(z1 - 5, state.pos.z));
-  if (keys.has('jump') && state.onGround) { state.vy = 4.6; state.onGround = false; }
+  if (keys.has('jump') && state.onGround && !state.driving) { state.vy = 4.6; state.onGround = false; }
   state.vy -= 13 * dt;
   state.pos.y += state.vy * dt;
   if (state.pos.y <= 0) { state.pos.y = 0; state.vy = 0; state.onGround = true; }
   const p = state.player;
   p.position.copy(state.pos);
   p.rotation.y = state.modelYaw;
-  p.visible = state.view === 'third';
+  p.visible = state.view === 'third' && !state.driving;
+  if (state.myCar && state.driving) { state.myCar.position.set(state.pos.x, 0, state.pos.z); state.myCar.rotation.y = state.modelYaw; }
   animatePerson(p, state.onGround ? state.speed * (mag > 0.05 ? 1 : 0) : 0, dt);
 }
 
@@ -761,7 +791,7 @@ function updateCamera(dt) {
   else state.pitch = Math.max(-0.25, Math.min(1.3, state.pitch));
   const goal = new THREE.Vector3(), q = new THREE.Quaternion();
   if (fp) {
-    goal.set(state.pos.x, state.pos.y + 1.62, state.pos.z);
+    goal.set(state.pos.x, state.pos.y + (state.driving ? 1.3 : 1.62), state.pos.z);
     q.setFromEuler(new THREE.Euler(state.pitch, state.yaw, 0, 'YXZ'));
   } else {
     tmpT.set(state.pos.x, state.pos.y + 1.55, state.pos.z);
@@ -789,6 +819,21 @@ function updateCamera(dt) {
   }
 }
 
+let moreInfo = null;
+function showMore(inf) {
+  moreInfo = inf;
+  $('#placeMore').hidden = !inf;
+}
+$('#placeMore').onclick = () => {
+  if (!moreInfo) return;
+  closePanels();
+  $('#aboutTitle').textContent = moreInfo.title;
+  $('#aboutText').textContent = moreInfo.about;
+  $('#aboutHours').hidden = !moreInfo.hours;
+  if (moreInfo.hours) $('#aboutHoursLink').href = moreInfo.hours;
+  $('#about').hidden = false;
+};
+
 function updateHud(dt) {
   hudT -= dt;
   if (hudT <= 0) {
@@ -806,12 +851,17 @@ function updateHud(dt) {
       const res = state.data.spawns.find((s) => s.t === 'residence' && s.n === nb.b.n);
       if (res) parts.push(spawnSub(res));
       info.textContent = parts.join(' — ');
+      showMore(infoFor(cleanName(nb.b.n)) || infoFor(nb.b.n));
     } else {
       // nearest stop or POI
       let best = null, bd = 25;
       for (const s of state.data.spawns) if ((s.t === 'tram' || s.t === 'train')) { const d = Math.hypot(s.tx - state.pos.x, s.tz - state.pos.z); if (d < bd) { bd = d; best = s.n; } }
       card.textContent = best || 'Exploring ' + state.data.title;
       info.textContent = best ? 'Look for the stop sign' : 'Head for a marker or open Nearby to find food, shops and stops.';
+      // parks and squares have no building, so check the nearest named park too
+      let park = null;
+      for (const p of state.data.pois) if (p.c === 'park' && Math.hypot(p.x - state.pos.x, p.z - state.pos.z) < 60) { park = infoFor(p.n); if (park) break; }
+      showMore(park);
     }
     // compass
     const deg = ((-state.yaw * 180) / Math.PI % 360 + 360) % 360;

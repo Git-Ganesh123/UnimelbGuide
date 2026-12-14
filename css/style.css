@@ -134,6 +134,27 @@ body.touch .buttons button span { display: none; }
 #nearList li em { font-style: normal; font-weight: 700; font-size: 13px; color: var(--navy); white-space: nowrap; display: flex; gap: 4px; align-items: center; }
 #nearList li em span { display: inline-block; color: var(--accent); }
 .drawer .fine { color: var(--muted); }
+#timetable { overflow-y: auto; }
+.tt-next { background: linear-gradient(135deg, var(--navy), #2b56a8); color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; flex: none; }
+.tt-next small { opacity: .8; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.tt-next b { font-size: 17px; }
+.tt-next span { font-size: 13px; opacity: .9; }
+.tt-next button { margin-top: 6px; align-self: flex-start; border: 0; border-radius: 999px; background: #fff; color: var(--navy); font-weight: 700; padding: 7px 14px; }
+.tt-form { display: flex; flex-direction: column; gap: 7px; flex: none; }
+.tt-form input, .tt-form select { color: var(--ink); background: #f3f5fa; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; min-height: 38px; width: 100%; box-sizing: border-box; }
+.tt-row { display: flex; gap: 7px; }
+.tt-row > * { flex: 1; }
+.tt-add, .tt-import { border: 0; border-radius: 10px; font-weight: 700; padding: 9px 10px; text-align: center; cursor: pointer; font-size: 14px; }
+.tt-add { background: var(--accent); color: #fff; }
+.tt-import { background: #eef1f7; color: var(--navy); }
+#ttList { min-height: 0; flex: none; }
+#ttList .tt-day { font-weight: 800; color: var(--navy); font-size: 13px; padding: 8px 4px 2px; text-transform: uppercase; letter-spacing: .05em; }
+#ttList li:not(.tt-day) { display: flex; gap: 6px; align-items: center; border-bottom: 1px solid #eef1f7; }
+.tt-go { flex: 1; text-align: left; border: 0; background: none; padding: 8px 4px; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 0 6px; font: inherit; color: var(--ink); cursor: pointer; }
+.tt-go:hover { background: #f3f5fa; }
+.tt-go small { flex-basis: 100%; color: var(--muted); font-size: 12px; }
+.tt-del { border: 0; background: #eef1f7; border-radius: 8px; width: 30px; height: 30px; font-size: 18px; color: var(--muted); }
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; padding: 0; cursor: pointer; }
 
 /* ---------- Map ---------- */
 #mapView { position: fixed; inset: 0; z-index: 18; background: #e8e3d8; animation: fade .3s; }
@@ -193,3 +214,10 @@ body.touch .movehint .mh-touch { display: block; margin: 0; }
 .speedctl b { font-size: 15px; }
 body.touch .speedctl { right: 10px; bottom: 178px; transform: scale(.9); transform-origin: right bottom; }
 body.touch #touchBtns { bottom: 236px; }
+
+/* ---------- About a landmark ---------- */
+.place-more { margin-top: 6px; border: 0; background: var(--navy); color: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; pointer-events: auto; align-self: flex-start; }
+.drawer.about { bottom: auto; max-height: calc(100% - 90px); overflow-y: auto; }
+#aboutText { line-height: 1.5; margin: 0; }
+.about-hours { background: #f3f5fa; border-radius: 12px; padding: 10px 12px; margin: 0; font-size: 14px; }
+.about-hours a { color: var(--accent); font-weight: 700; }
