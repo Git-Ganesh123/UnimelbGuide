@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { buildRoadMarkings } from './markings.js';
 import { StreetLife, merge, T as TM } from './street.js';
 import { buildSports, buildClockTower } from './landmarks.js';
-import { signTexture, posterTexture, facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
+import { welcomeTexture, signTexture, posterTexture, facadeTexture, landmarkTexture, groundFloorTexture, groundTexture, roadTexture, poiIconTexture, labelTexture, drawGlyph } from './textures.js';
 
 const CHUNK = 250;
 const CELL = 16;
@@ -138,7 +138,8 @@ const LANDMARKS = [
   [/^Arts West/i, 'fins'],
   [/^(Melbourne Connect|Student Pavilion)/i, 'timber'],
   [/^(Baillieu Library|Wilson Hall|Beaurepaire)/i, 'modern'],
-  [/^(Redmond Barry|Raymond Priestley|John Medley|Doug McDonell)/i, 'concrete'],
+  [/^(Redmond Barry|Raymond Priestley|Doug McDonell)/i, 'concrete'],
+  [/^John Medley/i, 'tanbrick'],
   [/^(Building 130|Union House)$/i, 'brownbrick'],
 ];
 const WHITE = new THREE.Color(0.97, 0.97, 0.97);
@@ -146,7 +147,7 @@ const WHITE = new THREE.Color(0.97, 0.97, 0.97);
 const COLOURS = [
   [/^Building 130$|^Union House/i, '#a8735a'], // brown brick
   [/^Beaurepaire/i, '#e3d8c3'], [/^Babel/i, '#e2d1ab'], // cream brick
-  [/^Redmond Barry/i, '#d2cec5'], [/^John Medley/i, '#cbc6bc'], [/^Doug McDonell/i, '#bdb8ae'], // concrete
+  [/^Redmond Barry/i, '#d2cec5'], [/^Doug McDonell/i, '#bdb8ae'], // concrete
   [/^Raymond Priestley/i, '#d4c6aa'], [/^Baillieu Library/i, '#dcd3c2'],
   [/^Sidney Myer Asia/i, '#45484d'], [/^Glyn Davis/i, '#ddd8cc'],
 ];
@@ -377,9 +378,27 @@ export class World {
         const y = Math.max(2.8, h);
         addCap(ch.roof, b.p, b.o, y, 6, roofCol);
         addWalls((ch.walls.util ||= new Acc()), b.p, y - 0.35, y, col);
+        // steel posts along the edges, so the roof stands on something
+        let area = 0;
+        for (let j = 0; j < n; j++) { const k = (j + 1) % n; area += b.p[j * 2] * b.p[k * 2 + 1] - b.p[k * 2] * b.p[j * 2 + 1]; }
+        const sgn = area > 0 ? 1 : -1, POST = new THREE.Color('#3b4048');
+        for (let j = 0; j < n; j++) {
+          const k = (j + 1) % n;
+          const ax = b.p[j * 2], az = b.p[j * 2 + 1], ex = b.p[k * 2] - ax, ez = b.p[k * 2 + 1] - az;
+          const len = Math.hypot(ex, ez);
+          if (len < 1.5) continue;
+          const steps = Math.max(1, Math.ceil(len / 7));
+          for (let s = 0; s < steps; s++) {
+            let px = ax + (ex * s) / steps, pz = az + (ez * s) / steps;
+            const dx = cx - px, dz = cz - pz, dl = Math.hypot(dx, dz) || 1;
+            px += (dx / dl) * 0.6; pz += (dz / dl) * 0.6;
+            const q = 0.14, ring = sgn > 0 ? [px - q, pz - q, px + q, pz - q, px + q, pz + q, px - q, pz + q] : [px - q, pz + q, px + q, pz + q, px + q, pz - q, px - q, pz - q];
+            addWalls(ch.roof, ring, 0, y - 0.3, POST, 0, 7, 0, false);
+          }
+        }
       } else {
         const uOff = r() * 8;
-        const lm = b.n ? LANDMARKS.find(([re]) => re.test(b.n)) : null;
+        const lm = b.s ? [null, b.s] : b.n ? LANDMARKS.find(([re]) => re.test(b.n)) : null;
         const known = b.n ? COLOURS.find(([re]) => re.test(b.n)) : null;
         if (known) col.set(known[1]);
         const style = lm ? 'lm_' + lm[1] : kind;
@@ -420,6 +439,7 @@ export class World {
         }
       }
       this.bInfo.push({ cx, cz, h });
+      if (b.wj) this.addWelcomeBanner(b, y0);
       if (b.n) this.named.push(i);
       if (i % 800 === 0) { progress(0.35 + 0.35 * (i / d.buildings.length), 'Raising buildings'); await tick(); }
     }
@@ -1088,6 +1108,31 @@ export class World {
       const k = Math.max(1, d / 30) * s.userData.base;
       s.scale.set(k * s.userData.aspect, k, 1);
     }
+  }
+
+  // The "Welcome / Wominjeka" banner hung under the John Medley bridge, facing Grattan Street
+  // (the south-most edge of the bridge footprint)
+  addWelcomeBanner(b, y0) {
+    const p = b.p, n = p.length / 2;
+    let best = null;
+    for (let j = 0; j < n; j++) {
+      const k = (j + 1) % n, mz = (p[j * 2 + 1] + p[k * 2 + 1]) / 2;
+      if (!best || mz > best.mz) best = { j, k, mz };
+    }
+    // widen to the neighbouring edge when the south face is split in two
+    let a = best.j, c = best.k;
+    const zA = p[((a + n - 1) % n) * 2 + 1], zC = p[((c + 1) % n) * 2 + 1];
+    if (zA > zC && zA > best.mz - 4) a = (a + n - 1) % n; else if (zC > best.mz - 4) c = (c + 1) % n;
+    const ax = p[a * 2], az = p[a * 2 + 1], cx2 = p[c * 2], cz2 = p[c * 2 + 1];
+    const len = Math.hypot(cx2 - ax, cz2 - az), mx = (ax + cx2) / 2, mz = (az + cz2) / 2;
+    let nx = -(cz2 - az) / len, nz = (cx2 - ax) / len;
+    if (nz < 0) { nx = -nx; nz = -nz; } // face south, towards the street
+    const W = Math.min(len - 1, 17), H = 1.7;
+    const mat = new THREE.MeshStandardMaterial({ map: welcomeTexture(), roughness: 0.7, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), mat);
+    m.position.set(mx + nx * 0.25, y0 + 0.3 + H / 2, mz + nz * 0.25);
+    m.rotation.y = Math.atan2(nx, nz);
+    this.group.add(m);
   }
 
   refreshLabels(px, pz) {
