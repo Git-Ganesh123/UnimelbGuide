@@ -8,6 +8,41 @@
         "lat": -37.79885,
         "lon": 144.96300,
         "note": "Food outlets, Student Services and the Rowden White Library area"
+      },
+      {
+        "name": "Eastern Resource Centre (ERC) Library",
+        "category": "library",
+        "lat": -37.79936,
+        "lon": 144.96282,
+        "note": "Science and engineering library (Building 171) with quiet upper floors and late-night study spaces"
+      },
+      {
+        "name": "Brownless Biomedical Library",
+        "category": "library",
+        "lat": -37.79929,
+        "lon": 144.95903,
+        "note": "Biomedical and health sciences library in the Medical Building with quiet study floors"
+      },
+      {
+        "name": "Architecture, Building & Planning Library (Glyn Davis Building)",
+        "category": "library",
+        "lat": -37.79713,
+        "lon": 144.96276,
+        "note": "Design and architecture library in the Melbourne School of Design (Building 133)"
+      },
+      {
+        "name": "Arts West Student Lounge & Study Spaces",
+        "category": "library",
+        "lat": -37.79762,
+        "lon": 144.95942,
+        "note": "Quiet study nooks, group tables and student lounges across levels in Building 148"
+      },
+      {
+        "name": "1888 Building (Graduate Study Spaces)",
+        "category": "library",
+        "lat": -37.79978,
+        "lon": 144.96319,
+        "note": "Graduate Student Association quiet study rooms, lounges and 24-hour accessible spaces"
       }
     ],
     "startPoints": [
