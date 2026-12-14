@@ -28,7 +28,7 @@ for (const id of ['parkville', 'southbank']) {
 }
 
 // 3. community.json
-const CATS = ['convenience', 'supermarket', 'food', 'fastfood', 'cafe', 'pharmacy', 'health', 'atm', 'post', 'library', 'books', 'gym', 'bar', 'police', 'toilets'];
+const CATS = ['convenience', 'supermarket', 'food', 'fastfood', 'cafe', 'pharmacy', 'health', 'atm', 'post', 'library', 'books', 'gym', 'bar', 'police', 'toilets', 'park'];
 const TYPES = ['building', 'residence', 'tram', 'train'];
 let c;
 try { c = JSON.parse(readFileSync('data/community.json', 'utf8')); }

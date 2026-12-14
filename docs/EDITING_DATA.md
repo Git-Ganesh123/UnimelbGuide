@@ -45,6 +45,7 @@ Latitude is the negative one (around `-37.8`). Longitude is around `144.96`. The
 | `bar` | Bar / pub |
 | `police` | Police |
 | `toilets` | Public toilets |
+| `park` | Park, garden or playground |
 
 `note` is optional. It shows under the name in the Nearby panel.
 

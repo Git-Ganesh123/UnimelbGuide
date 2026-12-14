@@ -316,6 +316,20 @@ export function groundTexture(kind) {
       }
     }
     noise(x, S, S, 3000, 0.12);
+  } else if (kind === 'bluestone') {
+    // Melbourne laneway setts: rows of dark basalt blocks with lighter joints and a centre drain
+    x.fillStyle = '#d9dde2'; x.fillRect(0, 0, S, S);
+    const rows = 16, bw = 32;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (bw / 2), y = (r * S) / rows;
+      for (let q = -1; q < S / bw + 1; q++) {
+        const v = 150 + Math.random() * 60;
+        x.fillStyle = `rgb(${v - 8},${v - 4},${v + 4})`;
+        x.fillRect(q * bw + off + 1.5, y + 1.5, bw - 3, S / rows - 3);
+      }
+    }
+    x.fillStyle = 'rgba(60,66,74,0.35)'; x.fillRect(S * 0.47, 0, S * 0.06, S);
+    noise(x, S, S, 2500, 0.1);
   } else if (kind === 'concrete') {
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, S, S);
     noise(x, S, S, 6000, 0.08);
@@ -343,13 +357,7 @@ export function roadTexture() {
   const [c, x] = canvas(W, H);
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
   noise(x, W, H, 5000, 0.22);
-  x.fillStyle = 'rgba(255,255,255,0.0)';
-  // edge lines
-  x.fillStyle = '#f6f3ea';
-  x.fillRect(4, 0, 3, H); x.fillRect(W - 7, 0, 3, H);
-  // dashed centre line
-  x.fillStyle = '#f8f5ec';
-  x.fillRect(W / 2 - 2, 0, 4, H * 0.45);
+  // markings are drawn as separate geometry (markings.js) so they can stop at junctions
   const t = tex(c);
   cache.set('road', t);
   return t;
@@ -372,6 +380,7 @@ export const POI_CATS = {
   bar: { label: 'Bar / pub', short: 'Bars', color: '#a21caf' },
   police: { label: 'Police', short: 'Police', color: '#1e3a8a' },
   toilets: { label: 'Public toilets', short: 'Toilets', color: '#475569' },
+  park: { label: 'Park / garden', short: 'Parks', color: '#2f855a' },
 };
 
 export function drawGlyph(x, cat, cx, cy, s) {
@@ -447,6 +456,11 @@ export function drawGlyph(x, cat, cx, cy, s) {
       x.fillStyle = '#0b2a5c'; x.fillRect(-0.36 * s, -0.48 * s, 0.72 * s, 0.38 * s);
       x.beginPath(); x.arc(-0.28 * s, 0.2 * s, 0.09 * s, 0, 7); x.arc(0.28 * s, 0.2 * s, 0.09 * s, 0, 7); x.fill();
       L(-0.4, 0.8, -0.2, 0.5); L(0.4, 0.8, 0.2, 0.5);
+      break;
+    case 'park': // tree
+      x.beginPath(); x.arc(0, -0.25 * s, 0.5 * s, 0, 7); x.fill();
+      x.beginPath(); x.arc(-0.35 * s, 0.05 * s, 0.3 * s, 0, 7); x.arc(0.35 * s, 0.05 * s, 0.3 * s, 0, 7); x.fill();
+      x.fillRect(-0.09 * s, 0.1 * s, 0.18 * s, 0.6 * s);
       break;
     case 'residence': // house
       x.beginPath(); x.moveTo(-0.7 * s, -0.05 * s); x.lineTo(0, -0.7 * s); x.lineTo(0.7 * s, -0.05 * s); x.closePath(); x.fill();
@@ -557,6 +571,72 @@ export function posterTexture(i) {
   x.fillStyle = '#1f2937'; x.font = '600 11px Archivo, Arial, sans-serif';
   x.fillText(sub, W / 2, 140, W - 14);
   x.fillStyle = bg; x.fillRect(30, 156, W - 60, 8);
+  const t = tex(c, false);
+  cache.set(key, t);
+  return t;
+}
+
+// Blue street-name blade, City of Melbourne style (white text on blue, thin white border)
+export function streetBladeTexture(name) {
+  const key = 'blade-' + name;
+  if (cache.has(key)) return cache.get(key);
+  const W = 512, H = 96;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = '#1d4f91'; x.fillRect(0, 0, W, H);
+  x.strokeStyle = '#ffffff'; x.lineWidth = 5; x.strokeRect(7, 7, W - 14, H - 14);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let size = 54;
+  const label = name.toUpperCase();
+  x.font = `700 ${size}px Archivo, Arial, sans-serif`;
+  while (x.measureText(label).width > W - 40 && size > 20) { size -= 2; x.font = `700 ${size}px Archivo, Arial, sans-serif`; }
+  x.fillText(label, W / 2, H / 2 + 2, W - 36);
+  const t = tex(c, false);
+  t.anisotropy = 4;
+  cache.set(key, t);
+  return t;
+}
+
+// Shopfront fascia: the shop's name in plain lettering on its category colour (no logos)
+export function fasciaTexture(name, color) {
+  const key = 'fascia-' + name + color;
+  if (cache.has(key)) return cache.get(key);
+  const W = 512, H = 96;
+  const [c, x] = canvas(W, H);
+  x.fillStyle = color; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(0, 0, W, 8);
+  x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  let size = 56;
+  x.font = `800 ${size}px Archivo, Arial, sans-serif`;
+  while (x.measureText(name).width > W - 36 && size > 18) { size -= 2; x.font = `800 ${size}px Archivo, Arial, sans-serif`; }
+  x.fillText(name, W / 2, H / 2 + 3, W - 30);
+  const t = tex(c, false);
+  t.anisotropy = 4;
+  cache.set(key, t);
+  return t;
+}
+
+// Road sign faces: 'S' stop (red octagon), 'G' give way (red-rimmed inverted triangle)
+export function roadSignTexture(kind) {
+  const key = 'roadsign-' + kind;
+  if (cache.has(key)) return cache.get(key);
+  const S = 256;
+  const [c, x] = canvas(S, S);
+  x.clearRect(0, 0, S, S);
+  if (kind === 'S') {
+    const poly = (r, col) => {
+      x.beginPath();
+      for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + (i * Math.PI) / 4; x.lineTo(S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r); }
+      x.closePath(); x.fillStyle = col; x.fill();
+    };
+    poly(124, '#ffffff'); poly(114, '#c8102e');
+    x.fillStyle = '#ffffff'; x.font = '900 76px Archivo, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('STOP', S / 2, S / 2 + 4);
+  } else {
+    const tri = (inset, col) => { x.beginPath(); x.moveTo(8 + inset, 20 + inset * 0.6); x.lineTo(S - 8 - inset, 20 + inset * 0.6); x.lineTo(S / 2, S - 14 - inset * 1.2); x.closePath(); x.fillStyle = col; x.fill(); };
+    tri(0, '#c8102e'); tri(26, '#ffffff');
+    x.fillStyle = '#111111'; x.font = '800 30px Archivo, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('GIVE', S / 2, 78); x.fillText('WAY', S / 2, 110);
+  }
   const t = tex(c, false);
   cache.set(key, t);
   return t;
