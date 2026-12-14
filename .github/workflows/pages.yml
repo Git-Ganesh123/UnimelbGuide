@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main, claude/project-thread-cf4q1o]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,9 +16,8 @@ concurrency:
 
 jobs:
   deploy:
-    # Deploy from the default branch, or from the work branch while the github-pages
-    # environment still only allows that branch. Both branches carry the same commits.
-    if: github.ref_name == github.event.repository.default_branch || github.ref_name == 'claude/project-thread-cf4q1o'
+    # Pages deploys from the repo's default branch (main)
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     environment:
       name: github-pages
