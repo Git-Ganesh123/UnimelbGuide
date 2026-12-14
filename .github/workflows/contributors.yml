@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write        # commit CONTRIBUTORS.md
-  pull-requests: write   # fallback: open a pull request if main is protected
-  actions: write         # fallback: start the checks on that pull request
+  contents: write        # push the bot/update-contributors branch (main itself is protected)
+  pull-requests: write   # open the update pull request
+  actions: write         # start the checks on that pull request
 
 concurrency:
   group: contributors
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -37,13 +37,12 @@ jobs:
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           if git diff --quiet -- CONTRIBUTORS.md; then echo "No change"; exit 0; fi
+          # main is protected, so the update goes on its own branch as one pull request.
+          # Each new merge refreshes that same pull request; the maintainer merges it whenever.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add CONTRIBUTORS.md
           git commit -m "Update contributors"
-          # Pushes made with this token don't start other workflows, so this can't loop.
-          if git push origin "HEAD:$BASE"; then echo "Committed to $BASE"; exit 0; fi
-          # main is protected: put the update on its own branch and open (or refresh) a pull request.
           git push --force origin HEAD:refs/heads/bot/update-contributors
           if [ -z "$(gh pr list --head bot/update-contributors --state open --json number --jq '.[0].number')" ]; then
             gh pr create --base "$BASE" --head bot/update-contributors \

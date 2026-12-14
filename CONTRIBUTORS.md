@@ -14,7 +14,7 @@ Everyone who has helped build UniMelb Campus Sim. Thank you! 🎉
 
 | Helper | What it does | Commits or pull requests |
 |---|---|---:|
-| Claude | AI coding assistant, working for the maintainer | 18 |
+| Claude | AI coding assistant, working for the maintainer | 19 |
 | dependabot | automatic updates | 2 |
 
 <sub>Counted from merged pull requests and commits on `main`.</sub>

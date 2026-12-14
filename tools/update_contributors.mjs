@@ -54,6 +54,8 @@ const prCommits = new Set();
 for (const p of prs) {
   for (const c of await all(`pulls/${p.number}/commits`)) prCommits.add(c.sha);
   const author = p.user?.login;
+  // This table's own update PRs don't count for anyone (otherwise merging one would change the table again)
+  if (author === 'github-actions[bot]' || p.head?.ref === 'bot/update-contributors') continue;
   if (isBot(author)) helper(author.replace(/\[bot\]$/i, ''), 'automatic updates');
   else if (author) person(author).prs++;
   const by = (await get(`pulls/${p.number}`)).merged_by?.login; // the list doesn't include who merged
@@ -65,6 +67,7 @@ for (const c of await all(`commits?sha=${branch}`)) {
   if (c.parents.length > 1 || prCommits.has(c.sha)) continue;
   const email = c.commit.author?.email || '';
   const login = c.author?.login;
+  if (login === 'github-actions[bot]') continue;
   if (AI_EMAILS.test(email)) helper('Claude', 'AI coding assistant, working for the maintainer');
   else if (isBot(login)) helper(login.replace(/\[bot\]$/i, ''), 'automatic updates');
   else if (login) person(login).commits++;
