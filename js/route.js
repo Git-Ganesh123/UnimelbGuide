@@ -60,6 +60,58 @@ export class Router {
         prev = cur;
       }
     }
+    this.stitch();
+    this.components();
+  }
+
+  // Footpaths often stop a metre short of the street they meet. Join each dead end to the
+  // nearest other segment within 8 m so the network is walkable end to end.
+  stitch() {
+    const N = this.x.length;
+    for (let i = 0; i < N; i++) {
+      if (this.adj[i].length !== 2) continue; // degree 1 (adj holds pairs)
+      const x = this.x[i], z = this.z[i];
+      const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+      let best = null;
+      for (let gx = cx - 1; gx <= cx + 1; gx++) for (let gz = cz - 1; gz <= cz + 1; gz++) {
+        for (const si of this.grid.get(gx + ',' + gz) || []) {
+          const a = this.segs[si], b = this.segs[si + 1];
+          if (a === i || b === i) continue;
+          const ax = this.x[a], az = this.z[a], dx = this.x[b] - ax, dz = this.z[b] - az;
+          const l2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+          const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+          if (d < 8 && (!best || d < best.d)) best = { a, b, t, d, l: Math.sqrt(l2) };
+        }
+      }
+      if (!best || this.adj[i].includes(best.a) && this.adj[i].includes(best.b)) continue;
+      const ca = best.d + best.t * best.l, cb = best.d + (1 - best.t) * best.l;
+      this.adj[i].push(best.a, ca, best.b, cb);
+      this.adj[best.a].push(i, ca);
+      this.adj[best.b].push(i, cb);
+    }
+  }
+
+  // label connected components; snapping only uses the largest one so a route always exists
+  components() {
+    const N = this.x.length;
+    const comp = new Int32Array(N).fill(-1);
+    const sizes = [];
+    for (let s = 0; s < N; s++) {
+      if (comp[s] >= 0) continue;
+      const id = sizes.length;
+      let n = 0;
+      const st = [s]; comp[s] = id;
+      while (st.length) {
+        const u = st.pop(); n++;
+        const a = this.adj[u];
+        for (let k = 0; k < a.length; k += 2) if (comp[a[k]] < 0) { comp[a[k]] = id; st.push(a[k]); }
+      }
+      sizes.push(n);
+    }
+    let main = 0;
+    for (let i = 1; i < sizes.length; i++) if (sizes[i] > sizes[main]) main = i;
+    this.comp = comp; this.main = main;
   }
 
   index(si, a, b) {
@@ -78,7 +130,7 @@ export class Router {
   // nearest point on the network: { a, b, x, z, t, d }
   snap(x, z) {
     let best = null;
-    for (let ring = 0; ring < 12 && !best; ring++) {
+    for (let ring = 0; ring < 20 && !best; ring++) {
       const r = ring + 1;
       const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
       for (let gx = cx - r; gx <= cx + r; gx++) {
@@ -87,6 +139,7 @@ export class Router {
           if (!arr) continue;
           for (const si of arr) {
             const a = this.segs[si], b = this.segs[si + 1];
+            if (this.comp[a] !== this.main) continue;
             const ax = this.x[a], az = this.z[a], dx = this.x[b] - ax, dz = this.z[b] - az;
             const l2 = dx * dx + dz * dz || 1;
             const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
