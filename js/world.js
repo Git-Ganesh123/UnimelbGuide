@@ -735,6 +735,26 @@ export class World {
   }
 
   // -------- spatial queries --------
+  // true when (x, z) is inside a building footprint (canopies and courtyards excluded)
+  insideBuilding(x, z) {
+    if (!this.bGrid) {
+      this.bGrid = new Map();
+      this.data.buildings.forEach((b, i) => {
+        if (b.cp) return;
+        let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+        for (let k = 0; k < b.p.length; k += 2) { x0 = Math.min(x0, b.p[k]); x1 = Math.max(x1, b.p[k]); z0 = Math.min(z0, b.p[k + 1]); z1 = Math.max(z1, b.p[k + 1]); }
+        for (let gx = Math.floor(x0 / 32); gx <= Math.floor(x1 / 32); gx++) for (let gz = Math.floor(z0 / 32); gz <= Math.floor(z1 / 32); gz++) {
+          const k = gx + ',' + gz; let a = this.bGrid.get(k); if (!a) this.bGrid.set(k, (a = [])); a.push(i);
+        }
+      });
+    }
+    for (const i of this.bGrid.get(Math.floor(x / 32) + ',' + Math.floor(z / 32)) || []) {
+      const b = this.data.buildings[i];
+      if (pointInRing(x, z, b.p) && !(b.o || []).some((h) => pointInRing(x, z, h))) return true;
+    }
+    return false;
+  }
+
   forCells(x, z, r, fn) {
     const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL);
     const z0 = Math.floor((z - r) / CELL), z1 = Math.floor((z + r) / CELL);

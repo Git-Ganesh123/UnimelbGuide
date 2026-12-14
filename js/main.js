@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { World, cleanName } from './world.js';
 import { Crowd } from './npcs.js';
 import { makePerson, animatePerson, randomLook, SHIRT } from './character.js';
-import { Router, RouteLine, routeLength } from './route.js';
+import { Router, RouteLine, routeProgress } from './route.js';
 import { CampusMap } from './map.js';
 import { POI_CATS, drawGlyph } from './textures.js';
 
@@ -196,7 +196,7 @@ async function loadCampus(id) {
   if (state.campus !== id) { world.dispose(); return; }
   world.poiFilter = state.filter;
   state.map = new CampusMap(data, id === 'parkville' ? 0.7 : 1.0);
-  state.router = new Router(data.roads);
+  state.router = new Router(data.roads, (x, z) => world.insideBuilding(x, z));
   setWaypoint(null);
   state.crowd = new Crowd(world, scene, lowPower ? 16 : 42);
   renderSpawnList();
@@ -352,20 +352,25 @@ function toast(msg) {
 }
 
 const routeLine = new RouteLine(scene);
-let routeFrom = null, routeT = 0;
+let routeT = 0;
+// One route per destination: it stays put while you follow it and is only worked out
+// again if you wander well away from it.
 function updateRoute(force) {
   if (!state.waypoint || !state.router) { routeLine.set(null); state.route = null; return; }
   const { x, z } = state.pos;
-  if (!force && routeFrom && Math.hypot(x - routeFrom[0], z - routeFrom[1]) < 4) return;
-  routeFrom = [x, z];
+  if (!force && state.route) {
+    const pr = routeProgress(state.route, x, z);
+    state.routeLeft = pr.total - pr.along + pr.d;
+    if (pr.d < 25) return;
+  }
   const pts = state.router.route(x, z, state.waypoint.x, state.waypoint.z);
   state.route = pts;
+  state.routeLeft = pts ? routeProgress(pts, x, z).total : null;
   routeLine.set(pts && Math.hypot(state.waypoint.x - x, state.waypoint.z - z) > 10 ? pts : null);
 }
 
 function setWaypoint(wp) {
   state.waypoint = wp;
-  routeFrom = null;
   if (state.router) updateRoute(true);
   $('#waypoint').hidden = !wp;
   beacon.visible = !!wp;
@@ -824,7 +829,7 @@ function updateHud(dt) {
     // waypoint
     if (state.waypoint) {
       const d = Math.hypot(state.waypoint.x - state.pos.x, state.waypoint.z - state.pos.z);
-      $('#wpDist').textContent = fmtDist(state.route && d > 10 ? Math.max(d, routeLength(state.route)) : d);
+      $('#wpDist').textContent = fmtDist(state.route && d > 10 && state.routeLeft ? Math.max(d, state.routeLeft) : d);
       if (d < 14 && !arrived) { arrived = true; toast('You have arrived: ' + state.waypoint.n); }
       if (d > 30) arrived = false;
     }

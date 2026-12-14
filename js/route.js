@@ -2,7 +2,8 @@
 // with arrows that scroll toward the destination.
 import * as THREE from 'three';
 
-const COST = { footway: 1, path: 1, pedestrian: 0.95, living_street: 1, steps: 1.15, cycleway: 1.05, track: 1.1, service: 1.08, unknown: 1.1 };
+// Prefer the obvious way: main paths and streets over narrow tracks and service lanes.
+const COST = { footway: 1, path: 1.12, pedestrian: 0.92, living_street: 1, steps: 1.25, cycleway: 1.05, track: 1.3, service: 1.35, unknown: 1.3 };
 const CELL = 24;
 
 class Heap {
@@ -32,7 +33,7 @@ class Heap {
 }
 
 export class Router {
-  constructor(roads) {
+  constructor(roads, inside = null) {
     const ids = new Map();
     this.x = []; this.z = []; this.adj = [];
     const node = (x, z) => {
@@ -42,15 +43,26 @@ export class Router {
       return i;
     };
     this.segs = []; // [a, b, costFactor]
+    this.inside = inside;
     this.grid = new Map();
     for (const r of roads) {
       if (r.c === 'motorway') continue;
-      const f = COST[r.c] ?? 1.18; // vehicle roads: walk the footpath beside them, slightly less preferred
+      // vehicle roads: you walk the footpath beside them, an obvious choice
+      let f = COST[r.c] ?? 1.0;
+      if ((r.c === 'footway' || r.c === 'path') && r.w && r.w < 2) f *= 1.1;
       const p = r.p;
       let prev = node(p[0], p[1]);
       for (let i = 2; i < p.length; i += 2) {
         const cur = node(p[i], p[i + 1]);
         if (cur === prev) continue;
+        // skip passages through buildings (indoor corridors, arcades you can't walk in here)
+        if (inside) {
+          const ax = this.x[prev], az = this.z[prev], bx = this.x[cur], bz = this.z[cur];
+          const n = Math.max(2, Math.ceil(Math.hypot(bx - ax, bz - az) / 2.5));
+          let blocked = false;
+          for (let k = 1; k < n && !blocked; k++) blocked = inside(ax + (bx - ax) * k / n, az + (bz - az) * k / n);
+          if (blocked) { prev = cur; continue; }
+        }
         const len = Math.hypot(this.x[cur] - this.x[prev], this.z[cur] - this.z[prev]);
         this.adj[prev].push(cur, len * f);
         this.adj[cur].push(prev, len * f);
@@ -85,6 +97,10 @@ export class Router {
         }
       }
       if (!best || this.adj[i].includes(best.a) && this.adj[i].includes(best.b)) continue;
+      if (this.inside) {
+        const px = this.x[best.a] + (this.x[best.b] - this.x[best.a]) * best.t, pz = this.z[best.a] + (this.z[best.b] - this.z[best.a]) * best.t;
+        if (this.inside((x + px) / 2, (z + pz) / 2)) continue;
+      }
       const ca = best.d + best.t * best.l, cb = best.d + (1 - best.t) * best.l;
       this.adj[i].push(best.a, ca, best.b, cb);
       this.adj[best.a].push(i, ca);
@@ -203,6 +219,20 @@ function simplify(p) {
     if (Math.hypot(p[i] - lx, p[i + 1] - lz) > 0.6 || i === p.length - 2) o.push(p[i], p[i + 1]);
   }
   return o;
+}
+
+// distance from (x, z) to the polyline and how far along it that nearest point is
+export function routeProgress(p, x, z) {
+  let best = Infinity, along = 0, acc = 0;
+  for (let i = 2; i < p.length; i += 2) {
+    const ax = p[i - 2], az = p[i - 1], dx = p[i] - ax, dz = p[i + 1] - az, l2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+    const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+    const l = Math.sqrt(l2);
+    if (d < best) { best = d; along = acc + t * l; }
+    acc += l;
+  }
+  return { d: best, along, total: acc };
 }
 
 export function routeLength(p) {
