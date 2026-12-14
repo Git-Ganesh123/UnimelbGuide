@@ -12,6 +12,8 @@
 // Usage (in the workflow):
 //   node tools/triage.mjs label <pr-number>     label the PR and explain what happens next
 //   node tools/triage.mjs merge <head-sha>      after checks pass: approve and merge if routine
+//   node tools/triage.mjs check <pr-number>     dry run: say what would happen, change nothing
+//                                                (locally: USE_GH_CLI=1 node tools/triage.mjs check 7)
 
 const REPO = process.env.GITHUB_REPOSITORY || 'Git-Ganesh123/UnimelbGuide';
 const TOKEN = process.env.GITHUB_TOKEN;
@@ -19,6 +21,12 @@ const OWNER = REPO.split('/')[0];
 const MAX_NEW_ENTRIES = 10;
 
 async function api(path, opts = {}) {
+  // Local dry runs can borrow the GitHub CLI's login (read-only: GET requests only)
+  if (process.env.USE_GH_CLI && !opts.method) {
+    const { execFileSync } = await import('node:child_process');
+    return JSON.parse(execFileSync('gh', ['api', path.startsWith('repos/') ? path : `repos/${REPO}/${path}`], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+  }
+  if (process.env.USE_GH_CLI) throw new Error('dry run: refusing to change anything');
   const res = await fetch(`https://api.github.com/${path.startsWith('repos/') ? path : `repos/${REPO}/${path}`}`, {
     ...opts,
     headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${TOKEN}`, 'User-Agent': 'pr-triage', ...(opts.headers || {}) },
@@ -194,7 +202,10 @@ async function merge(sha) {
     const latest = runs.filter((r) => r.name === name && r.app?.slug === 'github-actions').sort((a, b) => b.id - a.id)[0];
     if (latest?.conclusion !== 'success') return console.log(`#${pr.number}: "${name}" hasn't passed yet; waiting.`);
   }
-  await post(`pulls/${pr.number}/reviews`, { commit_id: sha, event: 'APPROVE', body: `Routine ${c.kind}: all checks passed, approved automatically.` });
+  // GitHub won't let the bot approve a pull request it opened itself (the contributors
+  // update), so a refused approval isn't fatal: the merge below is what counts
+  await post(`pulls/${pr.number}/reviews`, { commit_id: sha, event: 'APPROVE', body: `Routine ${c.kind}: all checks passed, approved automatically.` })
+    .catch((e) => console.log(`Approval skipped: ${e.message.split('\n')[0].slice(0, 160)}`));
   // sha pins the merge to the commit that was checked: a newer push makes it fail safely
   try {
     await post(`pulls/${pr.number}/merge`, { sha, merge_method: 'squash' }, 'PUT');
@@ -212,4 +223,9 @@ const [cmd, arg] = process.argv.slice(2);
 if (!cmd) { /* imported for testing */ }
 else if (cmd === 'label') await label(Number(arg));
 else if (cmd === 'merge') await merge(arg);
-else { console.error('usage: triage.mjs label <pr> | merge <sha>'); process.exit(2); }
+else if (cmd === 'check') { // read-only dry run: what would happen to this PR?
+  const pr = await api(`pulls/${arg}`);
+  const c = await classify(pr);
+  console.log(`#${arg} (${pr.user.login}): ${c.kind}: ${c.ok ? 'would merge automatically once checks pass' : 'goes to the maintainer'}${c.why.length ? ' (' + c.why.join('; ') + ')' : ''}`);
+}
+else { console.error('usage: triage.mjs label <pr> | merge <sha> | check <pr>'); process.exit(2); }
