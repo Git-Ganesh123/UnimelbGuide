@@ -190,5 +190,10 @@
 
 <noscript>This simulator needs JavaScript and WebGL.</noscript>
 <script type="module" src="js/main.js"></script>
+<!-- Visit counter (GoatCounter): a single image request, no cookies, no personal data, no outside scripts.
+     Only counts the published site, not local copies. -->
+<script>
+  if (location.hostname.endsWith('github.io')) new Image().src = 'https://ganeshsitecount.goatcounter.com/count?p=' + encodeURIComponent(location.pathname) + '&t=' + encodeURIComponent(document.title) + '&rnd=' + Math.random().toString(36).slice(2);
+</script>
 </body>
 </html>

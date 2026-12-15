@@ -10,7 +10,7 @@ No install, no login.
 
 [**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
 
-![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
+![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues) ![Visitors](https://ganeshsitecount.goatcounter.com/counter/TOTAL.svg)
 
 <sub>An unofficial, community-built student project (free for non-commercial use). Not affiliated with or endorsed by the University of Melbourne.</sub>
 
@@ -170,6 +170,10 @@ vendor/             three.js r170 (MIT)
 - Day/night cycle and weather
 - Guided "first day" tours (enrolment, Stop 1 → Student Pavilion → library)
 - Buses on the road network
+
+## Privacy
+
+The site counts visits with [GoatCounter](https://www.goatcounter.com): one image request per visit, with no cookies and no personal data. Your timetable and settings stay in your own browser and are never uploaded.
 
 ## Credits & licence
 
