@@ -10,7 +10,7 @@ No install, no login.
 
 [**▶ Play it**](https://git-ganesh123.github.io/UnimelbGuide/) · [Contribute](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [How it works](#how-it-works) · [Run locally](#run-it-locally) · [Controls](#controls)
 
-![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues) ![Visitors](https://ganeshsitecount.goatcounter.com/counter/TOTAL.svg)
+![Checks](https://github.com/Git-Ganesh123/UnimelbGuide/actions/workflows/ci.yml/badge.svg) ![Licence: PolyForm Noncommercial](https://img.shields.io/badge/licence-PolyForm%20Noncommercial-blue) ![Good first issues](https://img.shields.io/github/issues/Git-Ganesh123/UnimelbGuide/good%20first%20issue?label=good%20first%20issues)
 
 <sub>An unofficial, community-built student project (free for non-commercial use). Not affiliated with or endorsed by the University of Melbourne.</sub>
 
