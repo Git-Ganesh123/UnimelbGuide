@@ -611,7 +611,7 @@ export function gatePylonTexture(gate, street) {
   return t;
 }
 
-// "Welcome  [shield]  Wominjeka" in white serif on university navy
+// "Welcome · Wominjeka" in white serif on navy (words only: no crest or logo)
 export function welcomeTexture() {
   if (cache.has('welcome')) return cache.get('welcome');
   const W = 1024, H = 102;
@@ -622,11 +622,8 @@ export function welcomeTexture() {
   x.font = '600 52px Georgia, "Times New Roman", serif';
   x.fillText('Welcome', W * 0.27, H / 2 + 3);
   x.fillText('Wominjeka', W * 0.72, H / 2 + 3);
-  // a plain shield between the words
-  const sx = W / 2, sy = 20;
-  x.beginPath(); x.moveTo(sx - 20, sy); x.lineTo(sx + 20, sy); x.lineTo(sx + 20, sy + 30);
-  x.quadraticCurveTo(sx + 20, sy + 52, sx, sy + 62); x.quadraticCurveTo(sx - 20, sy + 52, sx - 20, sy + 30); x.closePath(); x.fill();
-  x.fillStyle = '#0d2c6b'; x.fillRect(sx - 14, sy + 20, 28, 4);
+  // a small dot between the words
+  x.beginPath(); x.arc(W / 2, H / 2 + 1, 6, 0, Math.PI * 2); x.fill();
   const t = tex(c, false);
   t.anisotropy = 4;
   cache.set('welcome', t);
