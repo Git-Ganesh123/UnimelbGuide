@@ -86,6 +86,8 @@ const lines = [
   '',
   'Everyone who has helped build UniMelb Campus Sim. Thank you! 🎉',
   '',
+  '![Site visitors](https://ganeshsitecount.goatcounter.com/counter/TOTAL.svg) <sub>visits to the site, counted without cookies</sub>',
+  '',
   '> This file updates itself every time a pull request is merged. Please don\'t edit it by hand:',
   '> your change would be overwritten. Want to be on it? See [CONTRIBUTING.md](CONTRIBUTING.md).',
   '',
