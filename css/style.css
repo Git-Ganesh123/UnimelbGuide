@@ -29,6 +29,20 @@ a { color: inherit; }
 #menu .panel > *:nth-child(2) { animation-delay: .06s } #menu .panel > *:nth-child(3) { animation-delay: .12s }
 #menu .panel > *:nth-child(4) { animation-delay: .18s } #menu .panel > *:nth-child(5) { animation-delay: .24s }
 #menu .panel > *:nth-child(6) { animation-delay: .30s } #menu .panel > *:nth-child(7) { animation-delay: .36s }
+/* Intro note beside the start panel: words float up one by one, then the card gently bobs */
+#intro { pointer-events: none; align-self: center; margin: 0 auto; max-width: 430px; padding: 22px 26px; border-radius: 24px;
+  background: rgba(11,31,77,.62); border: 1px solid rgba(255,255,255,.28); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 20px 50px rgba(4,12,40,.28); text-shadow: 0 2px 10px rgba(4,12,40,.35);
+  animation: introIn .9s .5s cubic-bezier(.2,.8,.2,1) both, bob 6s 2.6s ease-in-out infinite; }
+#intro .hi { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+#intro .msg { margin: 0; font-size: 19px; line-height: 1.45; font-weight: 600; }
+#intro .w { display: inline-block; white-space: pre; animation: wordUp .55s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(.9s + var(--i) * 55ms); }
+#intro .hi .w { animation-name: pop; }
+@keyframes introIn { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes wordUp { from { opacity: 0; transform: translateY(12px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.6) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: none; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { #intro, #intro .w { animation: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .brand { display: flex; gap: 12px; align-items: center; }
 .brand svg { width: 40px; height: 40px; flex: none; }
@@ -171,6 +185,9 @@ body.touch .buttons button span { display: none; }
 @media (max-width: 700px) {
   #menu { background: linear-gradient(0deg, rgba(11,31,77,.6), rgba(11,31,77,0) 60%); align-items: flex-end; }
   #menu .panel { margin: 8px; padding: 18px 16px 14px; gap: 10px; max-height: calc(100% - 16px); width: 100%; }
+  #menu { flex-direction: column; justify-content: flex-end; }
+  #intro { order: -1; align-self: stretch; margin: 70px 12px auto; padding: 14px 16px; }
+  #intro .hi { font-size: 22px; } #intro .msg { font-size: 15px; }
   h1 { font-size: 28px; }
   .lede { display: none; }
   #spawnList { height: 22vh; }

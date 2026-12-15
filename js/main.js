@@ -309,6 +309,21 @@ $('#viewSeg').addEventListener('click', (e) => {
 }
 $('#startBtn').addEventListener('click', () => startSim());
 
+// Split the intro note into words so they can float in one after another
+{
+  let i = 0;
+  for (const el of document.querySelectorAll('#intro p')) {
+    const words = el.textContent.trim().split(/\s+/);
+    el.textContent = '';
+    words.forEach((w, k) => {
+      const s = document.createElement('span');
+      s.className = 'w'; s.style.setProperty('--i', i++);
+      s.textContent = w + (k < words.length - 1 ? ' ' : '');
+      el.append(s);
+    });
+  }
+}
+
 function startSim() {
   if (!state.world || !state.spawn) return;
   if (state.player) scene.remove(state.player);
