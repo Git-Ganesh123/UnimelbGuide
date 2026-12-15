@@ -324,6 +324,10 @@ $('#startBtn').addEventListener('click', () => startSim());
   }
 }
 
+// Feature suggestions go to a private form in a new tab, so the sim keeps running
+const IDEAS_FORM = 'https://tally.so/r/0VMVOP';
+$('#btnIdea')?.addEventListener('click', () => window.open(IDEAS_FORM, '_blank', 'noopener'));
+
 function startSim() {
   if (!state.world || !state.spawn) return;
   if (state.player) scene.remove(state.player);
