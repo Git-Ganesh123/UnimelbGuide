@@ -43,6 +43,8 @@ a { color: inherit; }
 @keyframes pop { 0% { opacity: 0; transform: scale(.6) rotate(-6deg); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: none; } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { #intro, #intro .w { animation: none; } }
+.idealink { display: inline-block; margin-top: 6px; font-size: 13px; font-weight: 700; color: #ffd2c7; text-decoration: none; }
+.idealink:hover { text-decoration: underline; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .brand { display: flex; gap: 12px; align-items: center; }
 .brand svg { width: 40px; height: 40px; flex: none; }
@@ -125,6 +127,7 @@ body.touch #touchBtns { display: flex; flex-direction: column; gap: 10px; positi
 body.touch .hint { display: none; }
 body.touch #minimap { width: 150px; height: 150px; bottom: 18px; }
 body.touch .buttons button span { display: none; }
+@media (max-width: 860px) { .buttons { gap: 6px; } .buttons button span { display: none; } }
 
 /* ---------- Drawer ---------- */
 .drawer { position: fixed; right: 14px; top: 76px; bottom: 14px; width: min(360px, calc(100% - 28px)); z-index: 15; background: #fff; border-radius: 18px; box-shadow: 0 16px 40px rgba(8,20,60,.3); padding: 14px; display: flex; flex-direction: column; gap: 10px; animation: slide .35s cubic-bezier(.2,.8,.2,1); }
